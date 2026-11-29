@@ -1099,6 +1099,14 @@ def main():
         log("apk icons pass failed:", repr(e))
     try: shots_pass(S)
     except Exception as e: log("screenshots pass failed:", repr(e))
+    # Kanz Lite: one patch per app update (previous -> newest release) into docs/p/. Runs last so a
+    # run that burned its API quota still moves forward.
+    try:
+        import lite
+        lite.patch_pass(S, OUT, log, ROOT, limit=CFG.get("lite_patches_per_run", 6),
+                        mb_per_run=CFG.get("lite_mb_per_run", 800), minutes=CFG.get("lite_minutes", 8),
+                        max_file_mb=CFG.get("max_apk_mb", 150))
+    except Exception as e: log("lite pass failed:", repr(e))
     try: checkpoint(S)
     except Exception as e: log("checkpoint failed", repr(e))
     for fn in (gl_run, cb_run):

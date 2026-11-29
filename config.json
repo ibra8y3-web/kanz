@@ -124,5 +124,8 @@
   "android.permission.REQUEST_INSTALL_PACKAGES"
  ],
  "vt_enabled": false,
- "vt_max_positives": 0
+ "vt_max_positives": 0,
+ "lite_mb_per_run": 800,
+ "lite_minutes": 8,
+ "lite_patches_per_run": 6
 }
