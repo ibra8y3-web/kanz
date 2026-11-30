@@ -1,10 +1,10 @@
 {
  "fmt": 1,
- "rev": 527,
- "gen": "2026-11-30T05:00:02Z",
- "count": 4777,
- "full_bytes": 6564338,
- "delta_bytes": 1134236,
- "delta_base": 487,
- "versions": 103180
+ "rev": 528,
+ "gen": "2026-11-30T16:43:49Z",
+ "count": 4791,
+ "full_bytes": 6636206,
+ "delta_bytes": 1851274,
+ "delta_base": 488,
+ "versions": 104592
 }
