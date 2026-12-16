@@ -83,31 +83,123 @@ def sha256_url(url, host, size):
 
 # ---------- categories ----------
 CATMAP = [
- ("ألعاب", r"game|puzzle|emulator|chess|sudoku|2048|arcade|minecraft"),
- ("تواصل ومراسلة", r"messag|chat|matrix|xmpp|mastodon|fediverse|social|email|mail|sms|telegram|signal|irc|twitter|bluesky"),
- ("أمان وخصوصية", r"password|2fa|otp|authenticator|vpn|privacy|encrypt|security|firewall|tor\b|wireguard|keepass"),
- ("إنترنت ومتصفحات", r"browser|rss|feed reader|news|download manager|torrent|webview"),
- ("صوت وفيديو وموسيقى", r"music|audio|video|player|podcast|radio|stream|media|recorder|equalizer"),
- ("صور وتصميم", r"camera|photo|gallery|image|draw|wallpaper|icon pack|theme|sketch|ocr"),
- ("قراءة وكتابة", r"ebook|e-book|reader|epub|pdf|notes?\b|markdown|editor|dictionary|translat|text-to-speech|tts"),
- ("دين", r"quran|islam|prayer|salah|bible|adhan|athan|qibla"),
- ("تعليم وعلوم", r"learn|education|quran|math|science|flashcard|anki|school"),
- ("إنتاجية ومهام", r"todo|task|calendar|reminder|habit|timer|alarm|clock|productivity|planner|pomodoro"),
- ("مال وتسوق", r"finance|budget|expense|wallet|bitcoin|crypto|money|shopping"),
- ("صحة ورياضة", r"fitness|workout|health|diet|sleep|meditation|running|step counter|medication"),
- ("خرائط وسفر", r"map|navigation|gps|transit|weather|travel|osm|openstreetmap|location"),
- ("أدوات النظام", r"launcher|keyboard|file manager|battery|flashlight|calculator|system|widget|notification|app manager|root"),
- ("شبكات وملفات", r"sync|ftp|ssh|remote|network|nextcloud|syncthing|webdav|file transfer|wifi|wi-fi|bluetooth"),
- ("برمجة", r"developer|terminal|git\b|ide\b|code|programming|debug|adb|api client"),
- ("ذكاء اصطناعي", r"\bai\b|llm|gpt|chatbot|machine learning|stable diffusion|whisper"),
+ ("ألعاب الألغاز", r"puzzle|sudoku|crossword|word game|jigsaw|2048|match[- ]?3|brain teaser|nonogram|minesweeper|solitaire|益智|拼图|解谜|головоломка|пазл|rompecabezas|puzzle"),
+ ("ألعاب الأكشن", r"action game|adventure|platformer|shooter|fps\b|rpg\b|roguelike|dungeon|fighting game|survival game|动作游戏|射击|冒险|экшен|шутер|acción|aventura"),
+ ("ألعاب استراتيجية", r"strategy|chess|checkers|board game|card game|poker|tower defense|settlers|risk\b|tactics|策略|棋|卡牌|стратег|шахмат|estrategia|ajedrez"),
+ ("محاكيات ألعاب", r"emulator|emulation|retroarch|gameboy|game boy|snes|nes\b|gba\b|psp\b|n64|dolphin|dosbox|scummvm|sega|atari|模拟器|эмулятор|emulador"),
+ ("ألعاب أخرى", r"game|gaming|arcade|minecraft|trivia|quiz|pinball|billiard|tetris|snake|游戏|遊戲|игр|juego|juegos|gaming"),
+ ("تواصل ومراسلة", r"messag|chat|sms|mms|email|e-mail|mail client|inbox|whatsapp|telegram|signal|xmpp|irc\b|conversation|contact list|محادثة|مراسلة|رسائل|دردشة"),
+ ("شبكات اجتماعية", r"social network|mastodon|fediverse|twitter|bluesky|lemmy|reddit|facebook|instagram|tiktok|friendica|pleroma|misskey|activitypub|社交|соцсет|social"),
+ ("تعارف وزواج", r"dating|matchmaking|tinder|bumble|love|زواج|تعارف|partner find|تعارف|زواج"),
+ ("أمان وخصوصية", r"password|2fa\b|otp\b|authenticator|vpn|privacy|encrypt|security|firewall|tor\b|wireguard|keepass|gpg|pgp|secure messenger|أمان|خصوصية|تشفير|كلمة المرور|حماية"),
+ ("متصفحات", r"browser|webview|chromium|firefox|webkit|web browser|bookmark|tab manager|متصفح|ويب"),
+ ("أخبار وRSS", r"rss|atom feed|feed reader|news|newspaper|headline|hacker news|magazine|أخبار|جريدة"),
+ ("بودكاست", r"podcast|podcatcher|episode feed|audio show|بودكاست"),
+ ("راديو", r"radio|fm\b|tuner|shortwave|amateur radio|sdr\b|stream radio|راديو|إذاعة"),
+ ("فيديو ومشاهدة", r"video|video player|youtube|iptv|stream|vlc|mpv|movie|film|subtitle|media player|chromecast|فيديو|مشاهدة|مشغل فيديو"),
+ ("موسيقى وصوت", r"music|audio|mp3|flac|equalizer|sound|metronome|instrument|guitar|piano|lyrics|spotify|playlist|موسيقى|أغاني|مشغل موسيقى"),
+ ("تسجيل صوتي", r"record|recorder|voice memo|microphone|dictaphone|audio note|تسجيل صوتي|مسجل"),
+ ("كاميرا", r"camera|photo capture|selfie|scanner|barcode|qr code|document scan|كاميرا|تصوير"),
+ ("صور وتصميم", r"gallery|image|wallpaper|icon pack|theme|draw|sketch|paint|design|ocr|photo editor|collage|vector|صور|صورة|تصميم|رسم|خلفيات"),
+ ("كتب وقراءة", r"ebook|e-book|epub|pdf|book|library|comic|manga|novel|reader|audiobook|كتاب|كتب|قراءة|مكتبة"),
+ ("ملاحظات وكتابة", r"note|notebook|markdown|journal|diary|memo|writing|text editor|wiki|ملاحظات|مذكرة|تدوين"),
+ ("قرآن وحديث", r"quran|hadith|tafsir|tajweed|قرآن|تفسير|حديث|مصحف|قرآن|مصحف|تفسير"),
+ ("دين وعبادة", r"islam|prayer|salah|adhan|athan|qibla|bible|church|temple|worship|hymn|rosary|synagogue|fasting|ramadan|dua|mosque|دين|صلاة|أذان|قبلة"),
+ ("تعلم ولغات", r"learn|education|course|lesson|tutorial|school|university|math|science|flashcard|anki|language|dictionary|translat|vocabulary|duolingo|تعليم|تعلم|دروس|قاموس|ترجمة"),
+ ("تقويم وتذكير", r"calendar|reminder|alarm|clock|timer|stopwatch|schedule|agenda|تقويم|مواعيد|منبه|تذكير"),
+ ("مهام وإنتاجية", r"todo|to-do|task|habit|pomodoro|planner|productivity|kanban|project management|checklist|goal track|مهام|مهمة|إنتاجية|قائمة مهام"),
+ ("متاجر وتسوق", r"shopping|marketplace|store|shop|price|deal|coupon|cart|e-?commerce|amazon|aliexpress|ebay|product catalog|تسوق|شراء|متجر|عروض"),
+ ("بنوك ودفع", r"bank|payment|invoice|wallet|pos\b|iban|finance|money|atm\b|credit card|debit|bank transfer|money transfer|بنك|بنوك|دفع|محفظة|تحويل|فاتورة|رصيد"),
+ ("ميزانية ومصروفات", r"budget|expense|spending|savings|receipt|accounting|bookkeeping|tax|مصروفات|ميزانية|محاسبة"),
+ ("عملات رقمية", r"bitcoin|crypto|ethereum|blockchain|web3|nft|satoshi|defi|криптовалют|criptomoneda|عملات رقمية|بيتكوين"),
+ ("صحة ولياقة", r"fitness|workout|gym|running|step counter|exercise|training|health|pedometer|yoga|heart rate|صحة|لياقة|تمارين|رياضة"),
+ ("تأمل وصحة نفسية", r"meditation|mindful|mental|mood|anxiety|breath|therapy|sleep|relax|stress|冥想|睡眠|медитац|сон|meditación|dormir"),
+ ("طبي وأدوية", r"medical|medication|medicine|doctor|clinic|hospital|symptom|first aid|diabetes|vaccine|patient|pharmacy|طبي|دواء|أدوية|عيادة"),
+ ("تغذية وطبخ", r"diet|nutrition|calorie|recipe|cook|food log|meal|kitchen|vegetarian|وصفات|طبخ|طعام|تغذية"),
+ ("خرائط وملاحة", r"map|navigation|gps|osm|openstreetmap|route|compass|geocach|خريطة|خرائط|تنقل|ملاحة"),
+ ("سفر ورحلات", r"travel|trip|hotel|flight|booking|itinerary|tourist|visa|packing|سفر|رحلات|فنادق|حجز"),
+ ("طقس", r"weather|forecast|rain|temperature|radar|climate|طقس|أحوال الجوية"),
+ ("نقل ومواصلات", r"transit|bus\b|train|metro|subway|taxi|ride|scooter|bike|carpool|ticket|transport|مواصلات|حافلة|مترو|تاكسي"),
+ ("سيارة", r"car\b|vehicle|obd|dashcam|parking|fuel|charging station|garage|engine|motorcycle|سيارة|مركبة|سيارات"),
+ ("لوحات مفاتيح", r"keyboard|ime\b|typing|swipe input|keypad|input method|لوحة مفاتيح|كيبورد"),
+ ("مشغّلات وواجهات", r"launcher|home screen|theme engine|widget|icon pack|wallpaper engine|homescreen|مشغل|واجهة|خلفية|أيقونات"),
+ ("ملفات وإدارة", r"file manager|file explorer|storage|archive|zip|rar|cleaner|duplicate|disk usage|ملفات|ملف|مدير ملفات"),
+ ("مزامنة ونسخ احتياطي", r"sync|backup|nextcloud|syncthing|webdav|rsync|ftp|sftp|cloud storage|مزامنة|نسخ احتياطي"),
+ ("شبكات وواي فاي", r"network|wifi|wi-fi|bluetooth|ssh|dns|proxy|speed test|ping|router|ethernet|remote desktop|vnc|rdp|remote control|شبكة|شبكات|واي فاي|بلوتوث"),
+ ("أدوات النظام", r"system|root|battery|flashlight|app manager|notification|permission|task manager|uninstall|adb|debug bridge|أداة|أدوات|نظام|إعدادات"),
+ ("برمجة وأدوات مطورين", r"developer|git\b|ide\b|code|programming|debug|api client|terminal|shell|compiler|script|sdk|repository|برمجة|كود|مطور"),
+ ("ذكاء اصطناعي", r"\bai\b|llm|gpt|chatbot|machine learning|stable diffusion|whisper|neural|gemini|claude|inference|transformer|ذكاء اصطناعي"),
+ ("أطفال وعائلة", r"kids|children|child|baby|toddler|family|parental|nursery|rhymes|أطفال|طفل|عائلة"),
+ ("حكومة وخدمات", r"government|gov\b|municipal|citizen|public service|e-?gov|ministry|بلدية|حكومة|خدمات حكوم|حكومة|بلدية|خدمات حكومية"),
+ ("منزل وطاقة", r"home automation|smart home|iot\b|energy|solar|appliance|light bulb|smart plug|electricity|water meter|thermostat|منزل|طاقة|كهرباء|منزل ذكي"),
 ]
-CATC = [(n, re.compile(p, re.I)) for n, p in CATMAP]
+FALLBACK_CAT = "أخرى"
+
+def _rx(pattern):
+    """Compile one category pattern. ASCII alternatives get word boundaries (plus common English
+    suffixes) so "price" does not match "practice" and "love" does not match "Klover"; other
+    scripts are matched as plain substrings."""
+    parts = []
+    for alt in pattern.split("|"):
+        a = alt.strip()
+        if not a:
+            continue
+        if re.match(r"^[A-Za-z0-9]", a) and re.search(r"[A-Za-z0-9]$", a) and not a.startswith("\\b"):
+            a = r"\b" + a + r"(?:s|es|ing|ed|ion|ions|er|ers)?\b"
+        parts.append(a)
+    return re.compile("|".join(parts), re.I)
+
+CATC = [(i, n, _rx(p)) for i, (n, p) in enumerate(CATMAP)]
+
 def categorize(name, desc, topics):
-    t = " ".join([name or "", desc or "", " ".join(topics or [])])
-    best = "أخرى"
-    for n, rx in CATC:
-        if rx.search(t): return n
-    return best
+    """Best-match categorization, not first-keyword-wins.
+
+    Every category's patterns are scored against the app's name, description and topics: each hit
+    scores 1 + len(keyword)/20 (a longer keyword is more specific) and a hit inside the app name
+    counts double. The highest score wins; ties go to the longer matched keyword, then to the
+    earlier (more specific) rule in CATMAP. "أخرى" is the fallback when every score is zero.
+    """
+    nm = (name or "").lower()
+    txt = nm + " \n " + (desc or "").lower() + " \n " + " ".join(topics or []).lower()
+    best = None
+    bestcat = FALLBACK_CAT
+    for i, n, rx in CATC:
+        hits = []
+        for m in rx.finditer(txt):
+            kw = m.group(0)
+            w = 1.0 + min(len(kw), 20) / 20.0
+            if m.start() <= len(nm):
+                w *= 2.0
+            hits.append((w, len(kw)))
+        if not hits:
+            continue
+        hits.sort(reverse=True)
+        score = hits[0][0] + 0.2 * min(len(hits) - 1, 3)
+        key = (score, hits[0][1], -i)
+        if best is None or key > best:
+            best = key
+            bestcat = n
+    return bestcat
+
+def recategorize(S):
+    """Recompute cat for every app already in state from its stored name/description/topics.
+
+    Runs at the start of each crawl so a change to CATMAP reaches the apps that are already
+    published without waiting for a fresh discovery pass. Returns how many apps moved.
+    """
+    changed = 0
+    for a in (S.get("apps") or {}).values():
+        try:
+            new = categorize(a.get("name"), a.get("desc"), a.get("topics") or [])
+        except Exception:
+            continue
+        if a.get("cat") != new:
+            a["cat"] = new
+            changed += 1
+    if changed:
+        log("recategorized %d apps" % changed)
+    return changed
+
 
 def norm_name(n): return re.sub(r"[^a-z0-9\u0600-\u06ff]", "", (n or "").lower())
 
@@ -1066,6 +1158,12 @@ def main():
     S.setdefault("disc", {}); S.setdefault("pending", {})
     first = not S["apps"]
     _last_sig[0] = sig(S)
+    # category rules may have changed since these apps were stored: recompute before anything else,
+    # so even a run that discovers nothing new republishes the corrected categories.
+    try:
+        if recategorize(S): checkpoint(S)
+    except Exception as e:
+        log("recategorize failed:", repr(e))
     try:
         for o in CFG["seed_owners"]: gh_user_repos(S, o)
         for r in CFG["seed_repos"]:
