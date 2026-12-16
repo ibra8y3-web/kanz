@@ -1,7 +1,7 @@
 name: crawl
 on:
   schedule:
-    - cron: "7,37 * * * *"     # كل 30 دقيقة
+    - cron: "17 */5 * * *"     # شبكة أمان: كل 5 ساعات
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -12,14 +12,13 @@ on:
 permissions:
   contents: write
   issues: write
-  actions: write
 concurrency:
   group: crawl
   cancel-in-progress: false
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,33 +44,30 @@ jobs:
           java-version: "17"
       - name: install pillow + cairosvg (icons)
         run: pip install pillow cairosvg androguard || pip install pillow cairosvg
-      - name: run crawler
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python crawler/crawl.py
-      - name: report submissions
-        if: always()
+      - name: crawl in a loop (about 5 hours, one run)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python crawler/notify.py || true
-      - name: commit catalog
-        if: always()
         run: |
           git config user.name "kanz-bot"
           git config user.email "kanz-bot@users.noreply.github.com"
-          mkdir -p data docs
-          git add -A data docs
-          if git diff --cached --quiet; then echo "no changes"; else git commit -m "catalog update $(date -u +%F-%H%M)"; for i in 1 2 3 4; do git pull --rebase -X ours origin main && git push && break; sleep 5; done; fi
-      - name: notify search engines (IndexNow)
-        if: success()
-        continue-on-error: true
-        run: python crawler/indexnow.py --since-minutes 60
-      - name: schedule the next run (self-restart)
-        if: success() && vars.KANZ_CHAIN != 'off'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          sleep 240
-          gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "could not self-dispatch"
-
+          END=$(( $(date +%s) + 5*3600 ))
+          i=0
+          while : ; do
+            i=$((i+1))
+            echo "::group::cycle $i  $(date -u +%FT%TZ)"
+            python crawler/crawl.py || echo "crawler exited non-zero"
+            python crawler/notify.py || true
+            mkdir -p data docs
+            git add -A data docs
+            if git diff --cached --quiet; then
+              echo "no changes"
+            else
+              git commit -m "catalog update $(date -u +%F-%H%M)"
+              for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && break; sleep 5; done
+            fi
+            python crawler/indexnow.py --since-minutes 90 || true
+            echo "::endgroup::"
+            [ "$(date +%s)" -ge "$END" ] && { echo "time budget done after $i cycles"; break; }
+            sleep 900
+          done
