@@ -1,9 +1,0 @@
-[package]
-name = "nayr-recovery"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-description = "NAYR Recovery Engine: Reed-Solomon over GF(256) for optical symbol errors, with block interleaving helpers."
-
-[dependencies]
-nayr-core = { workspace = true }

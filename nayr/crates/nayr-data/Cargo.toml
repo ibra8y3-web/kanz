@@ -1,9 +1,0 @@
-[package]
-name = "nayr-data"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-description = "NAYR Data Engine: content model, deterministic CBOR (RFC 8949) subset, SHA-256 integrity."
-
-[dependencies]
-nayr-core = { workspace = true }

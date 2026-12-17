@@ -1,9 +1,0 @@
-[package]
-name = "nayr-profiles"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-description = "NAYR profile registry: NVGF visual profiles and their capacity/ECC parameters."
-
-[dependencies]
-nayr-core = { workspace = true }

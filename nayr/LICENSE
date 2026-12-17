@@ -1,8 +1,0 @@
-Copyright (c) 2026. All rights reserved.
-
-The final licence for NAYR has not been chosen yet (spec §21). Until the project
-owner picks one after reviewing distribution and dependencies, this repository is
-proprietary and not licensed for redistribution.
-
-Third-party licences: there are none. The project has no runtime dependencies;
-see DEPENDENCIES.md.
