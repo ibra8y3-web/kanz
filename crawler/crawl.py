@@ -240,6 +240,23 @@ def apk_ok(name, size, trusted=False):
     return True
 
 # ---------- version merge (never replaces) ----------
+def vkey(v):
+    """Order versions by their own version string, not by arrival order.
+    Handles a leading v/V, dots, dashes, underscores and dev/prerelease suffixes;
+    purely numeric components compare as numbers, anything else compares as text,
+    and a version that is a prefix of another sorts before it."""
+    tag = (v.get("tag") or "").strip().lower()
+    if len(tag) > 1 and tag[0] == "v" and tag[1].isdigit(): tag = tag[1:]
+    out = []
+    for part in re.split(r"[.\-_+~ ]+", tag):
+        if not part: continue
+        m = re.match(r"^(\d+)", part)
+        if m:
+            out.append((0, int(m.group(1)), part[m.end():]))
+        else:
+            out.append((1, 0, part))
+    return out
+
 def merge_versions(app, found, ts):
     """found: list of dict(tag,date,file,size,sha256,url,hs,rid). Appends only."""
     have = {(v["tag"], v["file"], v["sha"]) for v in app["versions"]}
@@ -255,7 +272,9 @@ def merge_versions(app, found, ts):
         app["versions"].append(f); added += 1
     for v in app["versions"]:
         v["gone"] = 0 if (v["tag"], v["file"]) in live else 1
-    app["versions"].sort(key=lambda v: v["date"], reverse=True)
+    # newest first: date, then the version string itself so several releases on the
+    # same day still put the highest version at index 0 (readers take index 0 as latest)
+    app["versions"].sort(key=lambda v: ((v.get("date") or ""), vkey(v)), reverse=True)
     return added
 
 # ---------- GitHub ----------
@@ -1113,7 +1132,9 @@ def publish(S, changed):
     PUB[:] = apps
     full = {"fmt": 1, "rev": rev, "gen": now(), "count": len(apps), "apps": apps}
     base = max(0, rev - CFG["delta_window_revs"])
-    delta = {"fmt": 1, "rev": rev, "base": base, "gen": full["gen"], "apps": [x for x in apps if x["r"] > base]}
+    # include the boundary rev too: an app whose r lands exactly on base is otherwise
+    # dropped from every delta until it changes again (that is how apps went missing)
+    delta = {"fmt": 1, "rev": rev, "base": base, "gen": full["gen"], "apps": [x for x in apps if x.get("r", 0) >= base]}
     os.makedirs(OUT, exist_ok=True)
     def w(name, obj):
         b = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
