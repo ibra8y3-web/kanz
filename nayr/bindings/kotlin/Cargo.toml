@@ -1,0 +1,18 @@
+[package]
+name = "nayr-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR JNI bridge: the C-ABI surface exposed to Kotlin/Java (JVM and Android)."
+
+[lib]
+name = "nayr_jni"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nayr-ffi = { workspace = true }
+nayr-core = { workspace = true }
+nayr-data = { workspace = true }
+nayr-sdk = { workspace = true }
+nayr-security = { workspace = true }
+jni = "0.21"

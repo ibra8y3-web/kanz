@@ -1,0 +1,10 @@
+[package]
+name = "nayr-geometry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR Geometry Engine: NVGF static layout, constellation lattice, symbol mapping, homography."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-profiles = { workspace = true }

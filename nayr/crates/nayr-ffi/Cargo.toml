@@ -1,0 +1,21 @@
+[package]
+name = "nayr-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR flat API and C ABI: one surface for C, Kotlin/JNI and WebAssembly bindings."
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-data = { workspace = true }
+nayr-wire = { workspace = true }
+nayr-render = { workspace = true }
+nayr-decoder = { workspace = true }
+nayr-sdk = { workspace = true }
+nayr-security = { workspace = true }
+nayr-motion = { workspace = true }
+nayr-emblem = { workspace = true }
+nayr-optical = { workspace = true }

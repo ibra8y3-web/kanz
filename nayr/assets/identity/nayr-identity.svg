@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>NAYR Identity</title>
+  <g fill="none" stroke="#5B2BFF" stroke-width="18">
+    <ellipse cx="256" cy="256" rx="230" ry="92" transform="rotate(-22 256 256)"/>
+  </g>
+  <circle cx="470" cy="171" r="15" fill="#5B2BFF"/><circle cx="470" cy="171" r="6" fill="#FFFFFF"/>
+  <path d="M140 116 H212 L300 300 V116 H372 V396 H300 L212 212 V396 H140 Z" fill="#FFFFFF"/>
+</svg>

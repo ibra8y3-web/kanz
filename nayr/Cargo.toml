@@ -1,0 +1,55 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/nayr-emblem",
+    "crates/nayr-optical",
+    "crates/nayr-core",
+    "crates/nayr-data",
+    "crates/nayr-wire",
+    "crates/nayr-recovery",
+    "crates/nayr-profiles",
+    "crates/nayr-geometry",
+    "crates/nayr-render",
+    "crates/nayr-vision",
+    "crates/nayr-decoder",
+    "crates/nayr-sdk",
+    "crates/nayr-temporal",
+    "crates/nayr-security",
+    "crates/nayr-motion",
+    "crates/nayr-research",
+    "crates/nayr-ffi",
+    "bindings/kotlin",
+    "tools/frame-inspector",
+    "tools/protocol-validator",
+    "tools/benchmark-runner",
+    "tests/nayr-tests",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "UNLICENSED"
+
+[workspace.dependencies]
+nayr-emblem = { path = "crates/nayr-emblem" }
+nayr-optical = { path = "crates/nayr-optical" }
+nayr-core = { path = "crates/nayr-core" }
+nayr-data = { path = "crates/nayr-data" }
+nayr-wire = { path = "crates/nayr-wire" }
+nayr-recovery = { path = "crates/nayr-recovery" }
+nayr-profiles = { path = "crates/nayr-profiles" }
+nayr-geometry = { path = "crates/nayr-geometry" }
+nayr-render = { path = "crates/nayr-render" }
+nayr-vision = { path = "crates/nayr-vision" }
+nayr-decoder = { path = "crates/nayr-decoder" }
+nayr-sdk = { path = "crates/nayr-sdk" }
+nayr-temporal = { path = "crates/nayr-temporal" }
+nayr-ffi = { path = "crates/nayr-ffi" }
+nayr-motion = { path = "crates/nayr-motion" }
+nayr-security = { path = "crates/nayr-security" }
+
+[profile.release]
+opt-level = 3
+debug = false
+panic = "unwind"

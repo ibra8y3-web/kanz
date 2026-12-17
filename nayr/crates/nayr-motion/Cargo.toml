@@ -1,0 +1,11 @@
+[package]
+name = "nayr-motion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR-MOTION-1: a living symbol — orbital carriers carry the payload, a morphing outline carries sync."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-render = { workspace = true }
+nayr-vision = { workspace = true }

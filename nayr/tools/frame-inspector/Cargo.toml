@@ -1,0 +1,12 @@
+[package]
+name = "frame-inspector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Decode and print every field of a NAYR/1 frame from a hex string or file."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-wire = { workspace = true }
+nayr-data = { workspace = true }

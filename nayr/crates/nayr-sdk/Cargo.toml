@@ -1,0 +1,19 @@
+[package]
+name = "nayr-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR SDK: the stable high-level API (nayr_encode, nayr_render, nayr_detect_frame, nayr_decode_frame, ...)."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-data = { workspace = true }
+nayr-wire = { workspace = true }
+nayr-recovery = { workspace = true }
+nayr-profiles = { workspace = true }
+nayr-geometry = { workspace = true }
+nayr-render = { workspace = true }
+nayr-vision = { workspace = true }
+nayr-decoder = { workspace = true }
+nayr-temporal = { workspace = true }
+nayr-security = { workspace = true }

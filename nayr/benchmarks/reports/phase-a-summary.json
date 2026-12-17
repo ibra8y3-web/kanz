@@ -1,0 +1,11 @@
+{
+  "render_px": 512,
+  "designs": [
+    {"design": "A-constellation", "sweep": "at_capacity", "capacity_bytes": 640, "frames": 1, "payload_bytes": 632, "mean_success": 0.530, "worst_success": 0.000, "encode_us_median": 496, "decode_us_median": 54631},
+    {"design": "A-constellation", "sweep": "fixed_40B", "capacity_bytes": 640, "frames": 1, "payload_bytes": 40, "mean_success": 0.678, "worst_success": 0.000, "encode_us_median": 215, "decode_us_median": 50186},
+    {"design": "B-contour", "sweep": "at_capacity", "capacity_bytes": 45, "frames": 1, "payload_bytes": 37, "mean_success": 0.470, "worst_success": 0.000, "encode_us_median": 431, "decode_us_median": 65319},
+    {"design": "B-contour", "sweep": "fixed_40B", "capacity_bytes": 45, "frames": 1, "payload_bytes": 39, "mean_success": 0.470, "worst_success": 0.000, "encode_us_median": 430, "decode_us_median": 64677},
+    {"design": "C-hybrid", "sweep": "at_capacity", "capacity_bytes": 864, "frames": 3, "payload_bytes": 846, "mean_success": 0.600, "worst_success": 0.000, "encode_us_median": 1169, "decode_us_median": 34074},
+    {"design": "C-hybrid", "sweep": "fixed_40B", "capacity_bytes": 864, "frames": 3, "payload_bytes": 40, "mean_success": 0.696, "worst_success": 0.000, "encode_us_median": 705, "decode_us_median": 34117}
+  ]
+}

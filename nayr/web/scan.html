@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ناير · قراءة بالكاميرا</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="mark">
+    <svg viewBox="0 0 108 108" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round">
+      <path d="M54,25 L83,54 L54,83 L25,54 Z"/><path d="M54,39 L69,54 L54,69 L39,54 Z"/>
+    </svg>
+  </div>
+  <div>
+    <h1>ناير</h1>
+    <p class="sub">قراءة إطارات بالكاميرا</p>
+  </div>
+  <nav><a href="index.html">إنشاء</a><a href="scan.html" class="active">قراءة بالكاميرا</a></nav>
+</header>
+<main>
+  <div class="card">
+    <div class="video-wrap">
+      <video id="video" playsinline muted></video>
+      <svg class="guide" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M20,26 L20,20 L26,20 M74,20 L80,20 L80,26 M80,74 L80,80 L74,80 M26,80 L20,80 L20,74"
+              fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+        <path d="M50,44 L56,50 L50,56 L44,50 Z" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="start">تشغيل الكاميرا</button>
+      <button id="reset" class="ghost">ابدأ من جديد</button>
+      <span class="pill" id="progress">في الانتظار</span>
+      <span class="pill dim" id="engine">جارٍ تحميل المحرك…</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong id="state">وجّه الكاميرا نحو شاشة الجهاز الآخر</strong>
+      <span class="hint" id="stats"></span>
+    </div>
+    <p class="result" id="result"></p>
+    <div class="row" id="actions" style="display:none">
+      <button id="copy">نسخ النص</button>
+    </div>
+  </div>
+  <p class="hint">الصفحة تعمل بالكامل داخل المتصفح: لا يُرسل أي شيء إلى أي خادم. الكاميرا تحتاج فتح الصفحة من <code>localhost</code> (شغّل <code>start.sh</code>) لأن المتصفحات تمنع الكاميرا على <code>file://</code>.</p>
+</main>
+<footer id="foot">NAYR/1 · قراءة مباشرة من الكاميرا عبر WASM.</footer>
+
+<script type="module">
+import { Nayr } from './nayr.js';
+import { NAYR_WASM_B64 } from './nayr-wasm.js';
+
+const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const nayr = await Nayr.load(bytesOf(NAYR_WASM_B64));
+const el = (id) => document.getElementById(id);
+el('engine').textContent = `${nayr.engines().length} محركًا · ${nayr.versionString}`;
+
+const video = el('video');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+let stream = null;
+let handle = null;
+let busy = false;
+let photos = 0;
+let hits = 0;
+
+function newReceiver() {
+  if (handle) nayr.receiverFree(handle);
+  handle = nayr.receiverNew();
+  photos = 0; hits = 0;
+  el('progress').textContent = 'في الانتظار';
+  el('result').textContent = '';
+  el('actions').style.display = 'none';
+  el('state').textContent = 'وجّه الكاميرا نحو شاشة الجهاز الآخر';
+}
+
+el('start').onclick = async () => {
+  if (stream) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+    el('start').textContent = 'الكاميرا تعمل';
+    newReceiver();
+    requestAnimationFrame(tick);
+  } catch (e) {
+    el('state').textContent = 'تعذّر تشغيل الكاميرا: ' + e.message;
+    el('state').className = 'err';
+  }
+};
+
+el('reset').onclick = () => newReceiver();
+el('copy').onclick = async () => {
+  await navigator.clipboard.writeText(el('result').textContent);
+  el('state').textContent = 'تم نسخ النص';
+};
+
+function tick() {
+  if (!stream) return;
+  if (!busy && video.videoWidth) {
+    busy = true;
+    try {
+      const w = video.videoWidth, h = video.videoHeight;
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+        gray[i] = (data[j] * 299 + data[j + 1] * 587 + data[j + 2] * 114) / 1000;
+      }
+      photos++;
+      let frame = null;
+      try { frame = nayr.decodeGray(gray, w, h); } catch (e) { /* no frame in this photo */ }
+      if (frame) {
+        hits++;
+        const outcome = nayr.receiverAccept(handle, frame);
+        const p = nayr.receiverProgress(handle);
+        el('progress').textContent = p.total ? `${p.received} / ${p.total}` : 'في الانتظار';
+        if (outcome === 2) {
+          const text = nayr.receiverFinish(handle);
+          el('result').textContent = text;
+          el('state').textContent = `تم الاستلام · ${text.length} حرفًا`;
+          el('state').className = 'ok';
+          el('actions').style.display = 'flex';
+          el('progress').textContent = `${p.total} / ${p.total}`;
+          stream.getTracks().forEach((t) => t.stop());
+          stream = null;
+          el('start').textContent = 'تشغيل الكاميرا';
+        } else {
+          el('state').textContent = p.missing.length ? `ناقص: ${p.missing.join('، ')}` : 'جارٍ التجميع';
+        }
+      }
+      el('stats').textContent = `صور: ${photos} · إطارات صحيحة: ${hits}`;
+    } catch (e) {
+      el('stats').textContent = 'خطأ: ' + e.message;
+    } finally {
+      busy = false;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+newReceiver();
+window.nayr = nayr;
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[package]
+name = "nayr-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR Core Engine: configuration, resource limits, versioning, error model and capability reporting."
+
+[dependencies]

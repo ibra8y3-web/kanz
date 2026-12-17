@@ -1,0 +1,17 @@
+[package]
+name = "nayr-tests"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-data = { workspace = true }
+nayr-wire = { workspace = true }
+nayr-recovery = { workspace = true }
+nayr-profiles = { workspace = true }
+nayr-geometry = { workspace = true }
+nayr-render = { workspace = true }
+nayr-vision = { workspace = true }
+nayr-decoder = { workspace = true }
+nayr-sdk = { workspace = true }

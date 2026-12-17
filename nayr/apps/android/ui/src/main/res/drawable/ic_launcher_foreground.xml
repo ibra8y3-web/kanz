@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NAYR mark: a nested optical aperture with four registration ticks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+
+    <!-- outer diamond -->
+    <path
+        android:pathData="M54,25 L83,54 L54,83 L25,54 Z"
+        android:strokeColor="#FFFFFF" android:strokeWidth="3.5"
+        android:strokeLineJoin="round" android:fillColor="#00000000" />
+
+    <!-- inner diamond -->
+    <path
+        android:pathData="M54,39 L69,54 L54,69 L39,54 Z"
+        android:strokeColor="#FFFFFF" android:strokeWidth="3"
+        android:strokeLineJoin="round" android:fillColor="#00000000" />
+
+    <!-- centre -->
+    <path android:pathData="M54,50 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#FFFFFF" />
+
+    <!-- registration ticks -->
+    <path android:pathData="M31,24 h7 M24,31 v7 M70,24 h7 M84,31 v7 M24,70 v7 M31,84 h7 M84,70 v7 M70,84 h7"
+        android:strokeColor="#FFFFFF" android:strokeWidth="2.4"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>

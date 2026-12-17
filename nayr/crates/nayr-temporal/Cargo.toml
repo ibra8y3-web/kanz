@@ -1,0 +1,13 @@
+[package]
+name = "nayr-temporal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR Temporal Engine: message splitting, frame sequencing, missing/duplicate detection, resume."
+
+[dev-dependencies]
+nayr-data = { workspace = true }
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-wire = { workspace = true }

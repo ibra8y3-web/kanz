@@ -1,0 +1,13 @@
+[package]
+name = "nayr-research"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Phase A research prototypes (three visual encoding designs) and the measurement harness behind docs/research/."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-wire = { workspace = true }
+nayr-geometry = { workspace = true }
+nayr-render = { workspace = true }
+nayr-vision = { workspace = true }

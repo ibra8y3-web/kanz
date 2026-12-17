@@ -1,0 +1,15 @@
+[package]
+name = "nayr-vision"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NAYR Vision Engine: PNG decoding, binarisation, component analysis, quad detection, perspective rectification, degradation models."
+
+[dependencies]
+nayr-core = { workspace = true }
+nayr-geometry = { workspace = true }
+nayr-render = { workspace = true }
+nayr-profiles = { workspace = true }
+
+[dev-dependencies]
+nayr-wire = { workspace = true }
