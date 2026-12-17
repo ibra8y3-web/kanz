@@ -1176,6 +1176,11 @@ def sweep(S):
 
 def main():
     S = load_state()
+    # order every stored version array the way merge_versions does now: arrays built before the
+    # version tie-break existed keep arrival order, which put an older release at index 0
+    for _a in S["apps"].values():
+        _vs = _a.get("versions") or []
+        if _vs: _vs.sort(key=lambda v: ((v.get("date") or ""), vkey(v)), reverse=True)
     S.setdefault("disc", {}); S.setdefault("pending", {})
     first = not S["apps"]
     _last_sig[0] = sig(S)
