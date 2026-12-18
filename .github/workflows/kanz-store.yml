@@ -111,9 +111,13 @@ jobs:
           # Files that change without the catalog rev moving. If the rev matches and
           # these all match byte for byte, and the path set matches, there is nothing
           # to publish.
+          # /_redirects is left out on purpose: Cloudflare treats it as redirect config
+          # rather than a normal asset, so what the site serves at /_redirects is not a
+          # reliable mirror of the staged file. A _redirects-only change needs a manual
+          # dispatch of this workflow.
           VOLATILE = ['/meta.json', '/app.json', '/names.json', '/ai.json', '/robots.txt',
                       '/catalog.json.gz', '/delta.json.gz', '/sitemap.xml', '/index.html',
-                      '/kanz.apk', '/_redirects']
+                      '/kanz.apk']
 
           def cf(path):
               req = urllib.request.Request(API + path, headers={'Authorization': 'Bearer ' + TOK})
