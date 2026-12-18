@@ -3,9 +3,18 @@ name: kanz-store deploy
 # Publishes the repo's docs/ to the Cloudflare Pages project kanz-store
 # (https://kanz-store.pages.dev), which is the catalog host the app reads.
 # The published set is docs/ minus the folders served from github.io (icons/,
-# shots/, api/v1/apps/), minus the per-app qr.png files, minus api/index.html,
-# and minus any single asset over Cloudflare's 25 MiB per-file cap.
-# Patches under docs/p/ ARE published.
+# ic/, shots/, api/v1/apps/), minus the per-app qr.png files, minus
+# api/index.html, and minus any single asset over Cloudflare's 25 MiB per-file
+# cap. Patches under docs/p/ ARE published.
+#
+# Keep the exclusion list below and this comment in step, so nobody undoes it:
+#   icons/  ic/  shots/  api/v1/apps/  ->  docs/_redirects sends /icons/*,
+#   /ic/* and /shots/* to ibra8y3-web.github.io/kanz/..., which publishes all of
+#   docs/ and serves them with the right content type. Publishing them here too
+#   would only eat the 20,000-file cap: docs/ic/ alone is 5,225 files.
+#   qr.png      ->  one per app, 12,800+ files, nothing on the site links to them.
+#   api/index.html -> that path has always been answered by the site's fallback page.
+#   >25 MiB     ->  Cloudflare rejects any single asset over 25 MiB.
 #
 # Triggers: every push to main, the completion of the pages and crawl workflows
 # (commits pushed with the Actions GITHUB_TOKEN create no push event), a manual
@@ -49,6 +58,7 @@ jobs:
           mkdir -p _site
           rsync -a \
             --exclude '/icons/' \
+            --exclude '/ic/' \
             --exclude '/shots/' \
             --exclude '/api/v1/apps/' \
             --exclude '/api/index.html' \
@@ -65,6 +75,12 @@ jobs:
           bytes=$(du -sb _site | cut -f1)
           echo "staged $files files ($pfiles patches), $bytes bytes"
           echo "repo rev $(python3 -c 'import json;print(json.load(open("_site/meta.json"))["rev"])')"
+          # Cloudflare Pages caps a project at 20,000 files. Stop well short of it
+          # rather than let wrangler hit the wall mid-upload.
+          if [ "$files" -gt 19900 ]; then
+            echo "::error::staged $files files, over the 19,900 safe limit for Cloudflare Pages' 20,000-file cap. Nothing was deployed. Exclude another docs/ folder in the rsync list above (candidates: docs/ic/, docs/shots/, docs/api/v1/apps/) or move the project to a paid plan, which raises the cap to 100,000 files."
+            exit 1
+          fi
           test "$files" -ge 14000
           test "$pfiles" -ge 100
           test "$bytes" -ge 300000000
