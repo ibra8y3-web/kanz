@@ -2,25 +2,28 @@ name: kanz-store deploy
 
 # Publishes the repo's docs/ to the Cloudflare Pages project kanz-store
 # (https://kanz-store.pages.dev), which is the catalog host the app reads.
-# The published set matches what the site serves today: docs/ minus the folders
-# that are served from github.io (icons/, shots/, api/v1/apps/), minus the
-# per-app qr.png files, minus api/index.html, and minus any single asset over
-# Cloudflare's 25 MiB per-file cap (none of those are served today either).
+# The published set is docs/ minus the folders served from github.io (icons/,
+# shots/, api/v1/apps/), minus the per-app qr.png files, minus api/index.html,
+# and minus any single asset over Cloudflare's 25 MiB per-file cap.
 # Patches under docs/p/ ARE published.
+#
+# Triggers: every push to main, the completion of the pages and crawl workflows
+# (commits pushed with the Actions GITHUB_TOKEN create no push event), a manual
+# dispatch, and a 15-minute schedule that heals any commit that produced no
+# event at all. Scheduled runs deploy only when the staged set differs from what
+# is live; otherwise they log the match and stop.
 #
 # Fail-closed: the guards below abort the run before anything uploads, so a
 # thin or broken tree can never replace the live site.
 
 on:
-  # Any push to main: no path filter, so no docs/ change can slip past.
   push:
     branches: [main]
-  # A commit pushed with the workflow GITHUB_TOKEN does not create push events,
-  # which is why the page-regeneration commits never reached this workflow.
-  # These two fire on the workflow completing instead, whatever token pushed.
   workflow_run:
     workflows: ["pages", "crawl"]
     types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -61,6 +64,7 @@ jobs:
           pfiles=$(find _site/p -type f | wc -l)
           bytes=$(du -sb _site | cut -f1)
           echo "staged $files files ($pfiles patches), $bytes bytes"
+          echo "repo rev $(python3 -c 'import json;print(json.load(open("_site/meta.json"))["rev"])')"
           test "$files" -ge 14000
           test "$pfiles" -ge 100
           test "$bytes" -ge 300000000
@@ -72,9 +76,63 @@ jobs:
           test -f _site/_redirects
           test -f _site/a/ibra8y3-web-kanz-3ab427/index.html
 
+      - name: Compare the staged set with the live deployment
+        id: diff
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCT: 49ba8ee6479435d6fa3f7afb79ccdd9b
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.request
+
+          ACCT = os.environ['ACCT']
+          TOK = os.environ['CF_TOKEN']
+          API = 'https://api.cloudflare.com/client/v4'
+
+          def call(path):
+              req = urllib.request.Request(API + path, headers={'Authorization': 'Bearer ' + TOK})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return json.loads(r.read())['result']
+
+          staged = {}
+          for dp, _, fns in os.walk('_site'):
+              for fn in fns:
+                  p = os.path.join(dp, fn)
+                  staged['/' + os.path.relpath(p, '_site')] = hashlib.md5(open(p, 'rb').read()).hexdigest()
+
+          action, note = 'deploy', ''
+          try:
+              deps = call('/accounts/%s/pages/projects/kanz-store/deployments?per_page=10' % ACCT)
+              prod = next(d for d in deps if d.get('environment') == 'production')
+              live = call('/accounts/%s/pages/projects/kanz-store/deployments/%s' % (ACCT, prod['id'])).get('files') or {}
+              new = [p for p in staged if p not in live]
+              gone = [p for p in live if p not in staged]
+              changed = [p for p in staged if p in live and live[p] != staged[p]]
+              if not new and not gone and not changed:
+                  action = 'skip'
+                  note = 'live deployment %s already matches the staged set (%d files): nothing to deploy' % (prod['id'][:8], len(staged))
+              else:
+                  note = 'live deployment %s differs: %d new, %d changed, %d only-on-live -> deploying' % (prod['id'][:8], len(new), len(changed), len(gone))
+                  for p in (new + changed)[:10]:
+                      print('  new/changed:', p)
+                  for p in gone[:10]:
+                      print('  only on live:', p)
+          except Exception as e:
+              note = 'could not compare against the live deployment (%s: %s) -> deploying anyway' % (type(e).__name__, str(e)[:120])
+
+          print(note)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('action=%s\n' % action)
+          PY
+
       - name: Deploy to Cloudflare Pages
+        if: steps.diff.outputs.action == 'deploy'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 49ba8ee6479435d6fa3f7afb79ccdd9b
           command: pages deploy _site --project-name=kanz-store --branch=main
+
+      - name: Summary
+        run: echo "result=${{ steps.diff.outputs.action }}"
