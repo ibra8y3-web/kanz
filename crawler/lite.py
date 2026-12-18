@@ -97,8 +97,9 @@ def patch_pass(S, out_dir, log, root, limit=6, mb_per_run=800, minutes=8, max_fi
             log("lite: patch failed", a["id"], (r.stderr or "")[-300:])
             continue
         size = os.path.getsize(out + ".tmp")
-        # a patch that saves less than 15% is not worth a second code path on the phone
-        if size > (new.get("size") or 0) * 0.85:
+        # a patch is only worth a second code path on the phone when it is small in absolute terms
+        # and small next to the APK it produces: at most 8 MB and at most 40% of the new APK
+        if size > 8 * 1024 * 1024 or size > (new.get("size") or 0) * 0.40:
             log("lite: patch too big, skipped", a["id"], size, new.get("size"))
             os.remove(out + ".tmp")
             state[a["id"]] = new["sha"]
