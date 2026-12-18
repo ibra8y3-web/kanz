@@ -127,8 +127,12 @@ jobs:
               deps = call('/accounts/%s/pages/projects/%s/deployments?per_page=10' % (ACCT, PROJ))
               prod = next(d for d in deps if d.get('environment') == 'production')
               live = call('/accounts/%s/pages/projects/%s/deployments/%s' % (ACCT, PROJ, prod['id'])).get('files') or {}
-              added = sorted(p for p in staged if p not in live)
-              removed = sorted(p for p in live if p not in staged)
+              # /_redirects is uploaded as redirect config, not as an asset, so it never
+              # shows up in a deployment's file map. Comparing it would make every run
+              # look like a change. A _redirects-only edit needs a manual dispatch.
+              skip = {'/_redirects'}
+              added = sorted(p for p in staged if p not in live and p not in skip)
+              removed = sorted(p for p in live if p not in staged and p not in skip)
               if added or removed:
                   note = 'path set differs from live deployment %s: %d added, %d removed -> deploying' % (prod['id'][:8], len(added), len(removed))
                   for p in added[:8]:
@@ -138,7 +142,8 @@ jobs:
               else:
                   # Same paths: ask the asset store whether any content is new.
                   jwt = call('/accounts/%s/pages/projects/%s/upload-token' % (ACCT, PROJ))['jwt']
-                  missing = call('/pages/assets/check-missing', {'hashes': sorted(set(staged.values()))}, token=jwt)
+                  hashes = sorted({h for p, h in staged.items() if p not in skip})
+                  missing = call('/pages/assets/check-missing', {'hashes': hashes}, token=jwt)
                   if missing:
                       note = 'same %d paths as live deployment %s but %d new file contents -> deploying' % (len(staged), prod['id'][:8], len(missing))
                   else:
