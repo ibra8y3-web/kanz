@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قارئ رموز ناير | كنز</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../a/style.css">
+<style>
+.cam{position:relative;background:#0d0d12;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button{font:inherit;font-weight:bold;border:0;border-radius:12px;padding:10px 16px;background:#5b3fd4;color:#fff;cursor:pointer}
+button.ghost{background:#f1effc;color:#5b3fd4}
+button[disabled]{opacity:.55;cursor:default}
+.pill{display:inline-block;background:#f1effc;color:#5b3fd4;border-radius:20px;padding:5px 12px;font-size:13px}
+.pill.dim{background:#f4f4f8;color:#777}
+.ok{color:#166534}
+.err{color:#b91c1c}
+.app{display:flex;gap:12px;align-items:center;margin-top:12px}
+.app img{width:56px;height:56px;border-radius:14px;background:#eee}
+.app b{display:block;font-size:16px}
+.open{display:block;text-align:center;padding:14px;border-radius:14px;font-weight:bold;text-decoration:none;background:#5b3fd4;color:#fff;margin-top:12px}
+code{font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">كنز | Kanz</a></div>
+<div class="w">
+  <div class="card">
+    <h1 style="font-size:20px;margin:0 0 4px">قارئ رموز ناير</h1>
+    <p class="s" style="margin:0 0 12px">وجّه الكاميرا إلى رمز ناير المعروض في صفحة تطبيق داخل المتجر. القراءة كلها داخل المتصفح، ولا يُرسل شيء لأي مكان.</p>
+    <div class="cam">
+      <video id="video" playsinline muted></video>
+      <svg class="guide" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M20,26 L20,20 L26,20 M74,20 L80,20 L80,26 M80,74 L80,80 L74,80 M26,80 L20,80 L20,74"
+              fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+        <path d="M50,44 L56,50 L50,56 L44,50 Z" fill="none" stroke="#fff" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>
+    <div class="row">
+      <button id="start">تشغيل الكاميرا</button>
+      <button id="reset" class="ghost">ابدأ من جديد</button>
+      <span class="pill" id="progress">في الانتظار</span>
+      <span class="pill dim" id="engine">جارٍ تحميل المحرك…</span>
+    </div>
+    <p class="s" id="state" style="margin-top:10px">وجّه الكاميرا نحو شاشة الجهاز الآخر</p>
+  </div>
+
+  <div class="card" id="out" hidden>
+    <p class="s" style="margin:0">تمت قراءة الرمز</p>
+    <div class="app" id="appbox" hidden>
+      <img id="appicon" alt="">
+      <div><b id="appname">—</b><span class="s" id="appslug" dir="ltr"></span></div>
+    </div>
+    <p class="n" style="margin-top:10px"><code id="payload" dir="ltr"></code></p>
+    <a class="open" id="openlink" href="#" hidden>افتح صفحة التطبيق</a>
+    <div class="row">
+      <button id="copy" class="ghost">نسخ الرابط</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { Nayr } from '../nayr.js';
+import { NAYR_WASM_B64 } from '../nayr-wasm.js';
+
+const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const el = (id) => document.getElementById(id);
+
+let nayr;
+try {
+  nayr = await Nayr.load(bytesOf(NAYR_WASM_B64));
+  el('engine').textContent = `${nayr.engines().length} محركًا · ${nayr.versionString}`;
+} catch (e) {
+  el('engine').textContent = 'تعذّر تحميل المحرك';
+  el('state').textContent = 'المحرك مش متاح على الصفحة دي.';
+  el('state').className = 'err';
+}
+
+const video = el('video');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+let stream = null, handle = null, busy = false, photos = 0, hits = 0;
+
+function newReceiver() {
+  if (!nayr) return;
+  if (handle) nayr.receiverFree(handle);
+  handle = nayr.receiverNew();
+  photos = 0; hits = 0;
+  el('progress').textContent = 'في الانتظار';
+  el('state').textContent = 'وجّه الكاميرا نحو شاشة الجهاز الآخر';
+  el('state').className = 's';
+}
+
+el('start').onclick = async () => {
+  if (stream || !nayr) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+    el('start').textContent = 'الكاميرا تعمل';
+    newReceiver();
+    requestAnimationFrame(tick);
+  } catch (e) {
+    el('state').textContent = 'تعذّر تشغيل الكاميرا: ' + (e && e.message ? e.message : 'مرفوض');
+    el('state').className = 'err';
+  }
+};
+
+el('reset').onclick = () => { el('out').hidden = true; newReceiver(); };
+el('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el('payload').textContent);
+    el('state').textContent = 'تم نسخ الرابط';
+  } catch (e) { /* clipboard refused */ }
+};
+
+function stopCam() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  el('start').textContent = 'تشغيل الكاميرا';
+}
+
+function looksLikeStoreUrl(text) {
+  try {
+    const u = new URL(text);
+    return (u.protocol === 'http:' || u.protocol === 'https:');
+  } catch (e) { return false; }
+}
+
+async function show(text) {
+  el('out').hidden = false;
+  el('payload').textContent = text;
+  const link = el('openlink');
+  if (!looksLikeStoreUrl(text)) {
+    link.hidden = true;
+    el('state').textContent = 'تم الاستلام، لكن المحتوى مش رابط تطبيق.';
+    el('state').className = 's';
+    return;
+  }
+  link.href = text;
+  link.hidden = false;
+  el('state').textContent = 'تم الاستلام · رابط تطبيق';
+  el('state').className = 'ok';
+  // Same origin: read the app page's own name and icon.
+  try {
+    const r = await fetch(text, { credentials: 'same-origin' });
+    if (r.ok) {
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const name = (doc.querySelector('.card .h h1') || doc.querySelector('h1'));
+      const icon = doc.querySelector('.h img');
+      if (name) {
+        el('appname').textContent = name.textContent.trim();
+        el('appslug').textContent = new URL(text).pathname;
+        if (icon && icon.getAttribute('src')) el('appicon').src = icon.getAttribute('src');
+        el('appbox').hidden = false;
+      }
+    }
+  } catch (e) { /* leave the plain link */ }
+}
+
+function tick() {
+  if (!stream) return;
+  if (!busy && video.videoWidth) {
+    busy = true;
+    try {
+      const w = video.videoWidth, h = video.videoHeight;
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(video, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+        gray[i] = (data[j] * 299 + data[j + 1] * 587 + data[j + 2] * 114) / 1000;
+      }
+      photos++;
+      let frame = null;
+      try { frame = nayr.decodeGray(gray, w, h); } catch (e) { /* no frame in this photo */ }
+      if (frame) {
+        hits++;
+        const outcome = nayr.receiverAccept(handle, frame);
+        const p = nayr.receiverProgress(handle);
+        el('progress').textContent = p.total ? `${p.received} / ${p.total}` : 'في الانتظار';
+        if (outcome === 2) {
+          const text = nayr.receiverFinish(handle);
+          el('progress').textContent = `${p.total} / ${p.total}`;
+          stopCam();
+          show(text);
+        } else {
+          el('state').textContent = p.missing.length ? `ناقص: ${p.missing.join('، ')}` : 'جارٍ التجميع';
+        }
+      }
+    } catch (e) {
+      el('state').textContent = 'خطأ: ' + e.message;
+    } finally {
+      busy = false;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+newReceiver();
+</script>
+</body>
+</html>
