@@ -1,0 +1,40 @@
+name: pages
+# Manual only: rebuild the app pages, the API files and the list pages from the
+# catalog that is already published, so a template change reaches the site in
+# minutes without waiting for a crawl cycle. It never crawls, never touches the
+# catalog, the APK or the icons.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: pages-regen
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: regenerate app pages from the published catalog
+        run: |
+          git config user.name "kanz-bot"
+          git config user.email "kanz-bot@users.noreply.github.com"
+          FAILED=0
+          git rebase --abort 2>/dev/null || true   # never start on top of an abandoned rebase
+          python tools/regen_pages.py
+          git add -A docs
+          if git diff --cached --quiet; then
+            echo "no changes: the pages already match the template"
+          else
+            git commit -m "pages: regenerate from the catalog $(date -u +%F-%H%M)"
+            PUSHED=0
+            for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && { PUSHED=1; break; }; git rebase --abort 2>/dev/null; sleep 5; done
+            if [ "$PUSHED" = "0" ]; then echo "::error::the regenerated pages never reached main"; FAILED=1; fi
+          fi
+          if [ "$FAILED" = "1" ]; then exit 1; fi
