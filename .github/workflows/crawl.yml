@@ -58,7 +58,7 @@ jobs:
           while : ; do
             i=$((i+1))
             echo "::group::cycle $i  $(date -u +%FT%TZ)"
-            python crawler/crawl.py || echo "crawler exited non-zero"
+            timeout --signal=TERM --kill-after=60 3600 python crawler/crawl.py || echo "crawler stopped early (time cap or error); committing what it produced"
             python crawler/notify.py || true
             mkdir -p data docs
             git add -A data docs
