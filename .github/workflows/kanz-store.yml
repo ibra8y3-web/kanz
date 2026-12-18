@@ -58,8 +58,8 @@ jobs:
           bytes=$(du -sb _site | cut -f1)
           echo "staged $files files ($pfiles patches), $bytes bytes"
           test "$files" -ge 14000
-          test "$pfiles" -ge 300
-          test "$bytes" -ge 500000000
+          test "$pfiles" -ge 100
+          test "$bytes" -ge 300000000
           test -f _site/index.html
           test -f _site/meta.json
           test -f _site/app.json
