@@ -85,6 +85,15 @@ jobs:
               curl -sS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
                 "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" \
                 -d '{"ref":"main"}' || echo "pages dispatch failed (not fatal for this cycle)"
+              # the deploy workflow is dispatched here too: its own schedule is not
+              # delivered on this repo, and a missed deploy must never fail a cycle
+              # that already published, so a non-2xx is logged and nothing else
+              KS=$(curl -sS -o /dev/null -w "%{http_code}" -X POST \
+                -H "Authorization: Bearer $GITHUB_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/kanz-store.yml/dispatches" \
+                -d '{"ref":"main"}' || echo "000")
+              echo "kanz-store dispatch: HTTP $KS"
             else
               echo "catalog unchanged this cycle: pages workflow not dispatched"
             fi
