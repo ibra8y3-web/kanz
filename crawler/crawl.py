@@ -1058,15 +1058,24 @@ def shots_pass(S):
 
 # ---------- duplicates ----------
 def detect_dups(S):
-    owner_of = {}
-    for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
+    for a in S["apps"].values():
         a["dup"] = None; a["maybe_dup"] = None
-    for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
-        newest = a["versions"][0]["sha"] if a["versions"] else None
+    # Owner of a build is the app with the FEWEST versions shipping those exact bytes,
+    # earliest entry winning a tie. A project ships its own APK in a handful of releases;
+    # a mirror repo (one entry carrying hundreds of other projects' APKs) would otherwise
+    # claim every project it mirrors and hide the real ones behind a generic name.
+    owner = {}
+    for a in S["apps"].values():
+        k = (len(a["versions"]), a.get("added") or "", a["id"])
         for v in a["versions"]:
-            o = owner_of.setdefault(v["sha"], a["id"])
-            if o != a["id"] and v["sha"] == newest:
-                a["dup"] = o      # the newest APK is byte-identical to an older entry's build
+            cur = owner.get(v["sha"])
+            if cur is None or k < cur[0]:
+                owner[v["sha"]] = (k, a["id"])
+    for a in S["apps"].values():
+        if not a["versions"]: continue
+        o = owner.get(a["versions"][0]["sha"])
+        if o and o[1] != a["id"]:
+            a["dup"] = o[1]       # the newest APK is byte-identical to another entry's build
     by_name = {}
     for a in S["apps"].values():
         if a["dup"]: continue
