@@ -1,0 +1,52 @@
+name: iconpack
+
+# Builds one self-hosted icon per row the app shows (docs/ic/), so the phone
+# stops waiting on f-droid.org / IzzyOnDroid for half the store.
+# Add-only: the script never overwrites an icon it already wrote, and it never
+# writes a letter tile.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "43 2 * * *"        # once a day, after the night crawl
+  workflow_run:
+    workflows: ["crawl"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iconpack
+  cancel-in-progress: false
+
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install pillow
+        run: pip install pillow
+
+      - name: build the icon set
+        run: python tools/iconpack.py --workers 8 --minutes 100
+
+      - name: commit what was built
+        run: |
+          git config user.name "kanz-bot"
+          git config user.email "kanz-bot@users.noreply.github.com"
+          git add docs/ic
+          if git diff --cached --quiet; then
+            echo "no new icons"
+          else
+            git commit -m "icons: self-hosted icon set $(date -u +%F-%H%M)"
+            for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && break; sleep 5; done
+          fi
