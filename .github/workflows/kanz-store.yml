@@ -92,7 +92,7 @@ jobs:
           test -f _site/_redirects
           test -f _site/a/ibra8y3-web-kanz-3ab427/index.html
 
-      - name: Compare the staged set with the live deployment
+      - name: Compare the staged set with what the site serves
         id: diff
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -100,57 +100,66 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, urllib.request
+          import json, os, urllib.request
 
           ACCT = os.environ['ACCT']
           TOK = os.environ['CF_TOKEN']
           API = 'https://api.cloudflare.com/client/v4'
           PROJ = 'kanz-store'
+          SITE = 'https://kanz-store.pages.dev'
 
-          def call(path, body=None, token=None):
-              data = json.dumps(body).encode() if body is not None else None
-              req = urllib.request.Request(API + path, data=data,
-                                           headers={'Authorization': 'Bearer ' + (token or TOK),
-                                                    'Content-Type': 'application/json'})
+          # Files that change without the catalog rev moving. If the rev matches and
+          # these all match byte for byte, and the path set matches, there is nothing
+          # to publish.
+          VOLATILE = ['/meta.json', '/app.json', '/names.json', '/ai.json', '/robots.txt',
+                      '/catalog.json.gz', '/delta.json.gz', '/sitemap.xml', '/index.html',
+                      '/kanz.apk', '/_redirects']
+
+          def cf(path):
+              req = urllib.request.Request(API + path, headers={'Authorization': 'Bearer ' + TOK})
               with urllib.request.urlopen(req, timeout=90) as r:
                   return json.loads(r.read())['result']
 
-          # md5 of the file content is the asset hash Cloudflare Pages uses.
-          staged = {}
-          for dp, _, fns in os.walk('_site'):
-              for fn in fns:
-                  p = os.path.join(dp, fn)
-                  staged['/' + os.path.relpath(p, '_site')] = hashlib.md5(open(p, 'rb').read()).hexdigest()
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'kanz-deploy'}), timeout=90) as r:
+                  return r.read()
 
+          staged_rev = json.load(open('_site/meta.json'))['rev']
           action, note = 'deploy', ''
           try:
-              deps = call('/accounts/%s/pages/projects/%s/deployments?per_page=10' % (ACCT, PROJ))
+              live_rev = json.loads(get(SITE + '/meta.json'))['rev']
+              deps = cf('/accounts/%s/pages/projects/%s/deployments?per_page=10' % (ACCT, PROJ))
               prod = next(d for d in deps if d.get('environment') == 'production')
-              live = call('/accounts/%s/pages/projects/%s/deployments/%s' % (ACCT, PROJ, prod['id'])).get('files') or {}
-              # /_redirects is uploaded as redirect config, not as an asset, so it never
-              # shows up in a deployment's file map. Comparing it would make every run
-              # look like a change. A _redirects-only edit needs a manual dispatch.
-              skip = {'/_redirects'}
-              added = sorted(p for p in staged if p not in live and p not in skip)
-              removed = sorted(p for p in live if p not in staged and p not in skip)
+              live_paths = set(cf('/accounts/%s/pages/projects/%s/deployments/%s' % (ACCT, PROJ, prod['id'])).get('files') or {})
+              # /_redirects is uploaded as redirect config, not as an asset, so it is
+              # never in a deployment's file map; it is compared by content below.
+              staged_paths = {'/' + os.path.relpath(os.path.join(dp, fn), '_site')
+                              for dp, _, fns in os.walk('_site') for fn in fns}
+              added = sorted(staged_paths - live_paths - {'/_redirects'})
+              removed = sorted(live_paths - staged_paths - {'/_redirects'})
               if added or removed:
                   note = 'path set differs from live deployment %s: %d added, %d removed -> deploying' % (prod['id'][:8], len(added), len(removed))
                   for p in added[:8]:
                       print('  added:', p)
                   for p in removed[:8]:
                       print('  removed:', p)
+              elif staged_rev != live_rev:
+                  note = 'repo rev %s but the site serves rev %s -> deploying' % (staged_rev, live_rev)
               else:
-                  # Same paths: ask the asset store whether any content is new.
-                  jwt = call('/accounts/%s/pages/projects/%s/upload-token' % (ACCT, PROJ))['jwt']
-                  hashes = sorted({h for p, h in staged.items() if p not in skip})
-                  missing = call('/pages/assets/check-missing', {'hashes': hashes}, token=jwt)
-                  if missing:
-                      note = 'same %d paths as live deployment %s but %d new file contents -> deploying' % (len(staged), prod['id'][:8], len(missing))
+                  differing = []
+                  for rel in VOLATILE:
+                      local = os.path.join('_site', rel.lstrip('/'))
+                      if not os.path.exists(local):
+                          continue
+                      if open(local, 'rb').read() != get(SITE + rel):
+                          differing.append(rel)
+                  if differing:
+                      note = 'site is on rev %s but %d file(s) differ (%s) -> deploying' % (live_rev, len(differing), ', '.join(differing[:6]))
                   else:
                       action = 'skip'
-                      note = 'live deployment %s already matches the staged set (%d files, no new content): nothing to deploy' % (prod['id'][:8], len(staged))
+                      note = 'site already serves rev %s and matches the staged set (%d files): nothing to deploy' % (live_rev, len(staged_paths))
           except Exception as e:
-              note = 'could not compare against the live deployment (%s: %s) -> deploying anyway' % (type(e).__name__, str(e)[:120])
+              note = 'could not compare against the site (%s: %s) -> deploying anyway' % (type(e).__name__, str(e)[:140])
 
           print(note)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
