@@ -93,8 +93,10 @@ def live_items(apps, icon_file, out):
         if a.get("arch") == 1 or a.get("dup"): continue
         v = _best(a)
         if not v: continue
-        ic = ("../../icons/" + icon_file(a["id"])) if a.get("ic") == 1 else "../../icon.png"
-        yield {"id": a["id"], "name": a.get("n") or a["id"].split("/")[-1], "desc": (a.get("d") or "").strip(), "ver": v[0], "size": v[3], "sha": v[4],
+        ic = (SITE + "icons/" + icon_file(a["id"])) if a.get("ic") == 1 else (SITE + "icon.png")
+        nm = a.get("n") or a["id"].split("/")[-1]
+        letter = next((ch for ch in nm if ch.isalnum()), "?")
+        yield {"id": a["id"], "name": nm, "letter": letter, "desc": (a.get("d") or "").strip(), "ver": v[0], "size": v[3], "sha": v[4],
                "url": v[5], "lic": a.get("l") or "", "icon": ic, "src": a.get("u") or SITE, "date": (v[1] or "")[:10], "self": a["id"] == SELF_ID,
                "cat": a.get("c") or "", "live": True, "vers": a.get("v") or [], "stars": a.get("s", 0)}
 
@@ -111,12 +113,12 @@ def baked_items(out):
         except Exception: ri = 0
         base = BASES[ri] if 0 <= ri < len(BASES) else BASES[0]
         local = os.path.join(out, "icons", "fd_" + re.sub(r"[^A-Za-z0-9._-]", "_", pk) + ".webp")
-        ic = (base + icon.lstrip("/")) if icon else ("../../icons/" + os.path.basename(local) if os.path.exists(local) else "../../icon.png")
+        ic = (base + icon.lstrip("/")) if icon else ((SITE + "icons/" + os.path.basename(local)) if os.path.exists(local) else (SITE + "icon.png"))
         try: d = datetime.datetime.utcfromtimestamp(int(upd)).strftime("%Y-%m-%d")
         except Exception: d = ""
         try: ci = int(cat); cn = cats[ci] if 0 <= ci < len(cats) else ""
         except Exception: cn = ""
-        yield {"id": pk, "name": name, "desc": (desc or sm).strip(), "ver": vn, "size": size, "sha": sha, "url": base + apk, "lic": lic, "icon": ic,
+        yield {"id": pk, "name": name, "letter": next((ch for ch in name if ch.isalnum()), "?"), "desc": (desc or sm).strip(), "ver": vn, "size": size, "sha": sha, "url": base + apk, "lic": lic, "icon": ic,
                "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SITE, "date": d, "self": False, "cat": cn, "live": False, "vers": []}
 
 CSS = ("body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;margin:0;background:#f6f6fb;color:#1c1b29}"
@@ -128,7 +130,11 @@ CSS = ("body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;ma
        ".p{background:#5b3fd4;color:#fff}.o{background:#fff;color:#5b3fd4;border:2px solid #5b3fd4}.sh{display:flex;gap:8px;overflow-x:auto}.sh img{height:240px;border-radius:8px;border:1px solid #e6e6f0}.qr{display:flex;justify-content:center;padding:8px}.qr svg{border:1px solid #e6e6f0;border-radius:8px;max-width:100%}.n{font-size:12px;color:#777;margin-top:10px}"
        ".v bdi{white-space:nowrap}.v{display:inline-block;background:#dcfce7;color:#166534;border-radius:20px;padding:5px 12px;font-size:13px;margin-top:12px}"
        "code{font-size:11px;word-break:break-all}ul{padding:0 18px}a.l{color:#5b3fd4}.b small{font-weight:normal;opacity:.85}"
-       ".bk a{display:inline-block;margin:4px;padding:8px 14px;background:#f1effc;border-radius:12px;text-decoration:none;color:#5b3fd4}")
+       ".bk a{display:inline-block;margin:4px;padding:8px 14px;background:#f1effc;border-radius:12px;text-decoration:none;color:#5b3fd4}"
+       ".h .ai{position:relative;width:84px;height:84px;border-radius:18px;background:#eee;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font:800 34px/1 system-ui;color:#7b3fe4;text-transform:uppercase;overflow:hidden}"
+       ".h .ai::before{content:attr(data-i)}.h .ai img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#eee}"
+       ".h>div{min-width:0}h1{overflow-wrap:anywhere}"
+       ".g b{min-width:0}.g b bdi{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;max-height:2.7em}")
 
 def render(n):
     sl = slug(n["id"]); name = n["name"]; desc = n["desc"]; url = SITE + "a/" + sl + "/"
@@ -144,7 +150,8 @@ def render(n):
     full = (dshort + " " + facts + ".") if dshort else (facts + ".")
     meta = full[:157].rstrip() + ("…" if len(full) > 157 else "")
     ic = n["icon"]
-    ogimg = SITE + ic[6:] if ic.startswith("../../") else (ic if ic.startswith("http") else SITE + "icon.png")
+    letter = n.get("letter") or next((ch for ch in name if ch.isalnum()), "?")
+    ogimg = ic if ic.startswith("http") else (SITE + "icon.png")
     ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": name, "operatingSystem": "Android", "applicationCategory": "MobileApplication",
           "softwareVersion": n["ver"], "description": meta, "url": url, "downloadUrl": n["url"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
     if n["date"]: ld["dateModified"] = n["date"]
@@ -165,16 +172,16 @@ def render(n):
             '<title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">'
             '<meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="website">'
             '<meta property="og:url" content="%s"><meta property="og:image" content="%s">'
-            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="../style.css"></head><body>'
-            '<div class="top"><a href="../../">كنز | Kanz</a></div><div class="w"><div class="card"><div class="h"><img src="%s" alt="">'
+            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="%s"></head><body>'
+            '<div class="top"><a href="../../">كنز | Kanz</a></div><div class="w"><div class="card"><div class="h"><div class="ai" data-i="%s"><img src="%s" alt="" onerror="this.remove()"></div>'
             '<div><h1>%s</h1>%s</div></div><p class="s">%s</p>%s'
             '<div class="g" style="margin-top:14px"><div><b><bdi dir="ltr">%s</bdi></b>الإصدار</div><div><b><bdi dir="ltr">%s</bdi></b>الحجم</div><div><b><bdi dir="ltr">%s</bdi></b>الرخصة</div></div>'
             '<a class="b o" href="kanz://app?id=%s">افتح في كنز<br><small dir="ltr">Open in Kanz</small></a>'
             '<a class="b p" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
             '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div></body></html>') % (
-        e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
-        e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
+        e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
+        e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
         e(n["url"]), e(_mb(n["size"])), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]))
 
 def _write(path, text):
