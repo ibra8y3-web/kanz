@@ -185,7 +185,8 @@ def render(n):
             '<title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">'
             '<meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="website">'
             '<meta property="og:url" content="%s"><meta property="og:image" content="%s">'
-            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="%s"></head><body>'
+            '<script type="application/ld+json">%s</script><link rel="stylesheet" href="%s">'
+            '<script type="importmap">{"imports":{"/nayr.js":"%s","/nayr-wasm.js":"%s"}}</script></head><body>'
             '<div class="top"><a href="../../">كنز | Kanz</a></div><div class="w"><div class="card"><div class="h"><div class="ai" data-i="%s"><img src="%s" alt="" onerror="this.remove()"></div>'
             '<div><h1>%s</h1>%s</div></div><p class="s">%s</p>%s'
             '<div class="g" style="margin-top:14px"><div><b><bdi dir="ltr">%s</bdi></b>الإصدار</div><div><b><bdi dir="ltr">%s</bdi></b>الحجم</div><div><b><bdi dir="ltr">%s</bdi></b>الرخصة</div></div>'
@@ -193,10 +194,12 @@ def render(n):
             '<a class="b p" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>'
             '<button class="b sh" type="button" id="shb" data-u="%s" data-t="%s"><span id="shl">مشاركة الصفحة</span><br><small dir="ltr">Share page</small></button>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
-            '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s</body></html>') % (
+            '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s'
+            '<script defer src="%s"></script></body></html>') % (
         e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
+        e(SITE + "nayr.js"), e(SITE + "nayr-wasm.js"),
         e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
-        e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS)
+        e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS, e(SITE + "nayr-share.js"))
 
 def _write(path, text):
     try:
