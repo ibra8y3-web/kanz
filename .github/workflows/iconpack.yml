@@ -41,6 +41,7 @@ jobs:
 
       - name: commit what was built
         run: |
+          git rebase --abort 2>/dev/null || true   # a run must never start on top of an abandoned rebase
           git config user.name "kanz-bot"
           git config user.email "kanz-bot@users.noreply.github.com"
           git add docs/ic
@@ -48,5 +49,8 @@ jobs:
             echo "no new icons"
           else
             git commit -m "icons: self-hosted icon set $(date -u +%F-%H%M)"
-            for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && break; sleep 5; done
+            PUSHED=0
+            for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && { PUSHED=1; break; }; git rebase --abort 2>/dev/null; sleep 5; done
+            if [ "$PUSHED" = "0" ]; then echo "::error::the icon commit was never pushed"; FAILED=1; fi
           fi
+          if [ "${FAILED:-0}" = "1" ]; then echo "::error::icons were built but never reached main"; exit 1; fi
