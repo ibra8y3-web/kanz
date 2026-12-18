@@ -45,7 +45,7 @@ input[type=search]{flex:1;min-width:200px;padding:12px 16px;border-radius:24px;b
 .chip{white-space:nowrap;padding:6px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);font-size:13px;cursor:pointer;color:var(--ink);font-family:inherit}
 .chip.on{background:var(--p);color:#fff;border-color:var(--p)}
 .app{background:#fff;border-radius:16px;margin:8px 0;box-shadow:0 1px 3px rgba(15,23,42,.08);overflow:hidden}
-.app>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 14px}
+.app>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 14px;flex-wrap:wrap}
 .app>summary::-webkit-details-marker{display:none}
 .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;overflow:hidden}
 .ic img{width:100%;height:100%;object-fit:cover}
@@ -53,7 +53,7 @@ input[type=search]{flex:1;min-width:200px;padding:12px 16px;border-radius:24px;b
 .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta small{display:block;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag{font-size:11px;background:#e0e7ff;color:var(--p);padding:3px 9px;border-radius:12px;flex:none}
-.body{padding:0 14px 14px;border-top:1px solid var(--line)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 100%;margin-top:2px}.acts .sm{padding:5px 10px;font-size:12px}.body{padding:0 14px 14px;border-top:1px solid var(--line)}
 .body p{margin:10px 0;font-size:14px}
 .ver{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;font-size:13px}
 .ver .t{display:flex;justify-content:space-between;gap:6px;font-weight:700;flex-wrap:wrap}
@@ -106,7 +106,7 @@ footer{padding:36px 0 40px;color:var(--sub);font-size:13px;text-align:center}
 </section>
 
 <section id="browse">
-  <h2>تصفّح الكتالوج</h2>
+  <h2>تصفّح التطبيقات</h2>
   <div class="card">
     <p class="st" id="cstat">ده كتالوج المصادر الإضافية اللي عدّت الفحص الآلي (ترخيص مفتوح + APK حقيقي + بصمة). تطبيقات F-Droid موجودة داخل تطبيق كنز نفسه. الكتالوج مش بيتنزّل غير لما تضغط الزرار.</p>
     <button class="btn p" id="load">تحميل الكتالوج <small id="lsz"></small></button>
@@ -171,6 +171,51 @@ function initUI(){
   var t;$("q").oninput=function(){clearTimeout(t);t=setTimeout(function(){qv=$("q").value.trim().toLowerCase();render()},150)};
   render();
 }
+function sha1hex(s){
+  function rl(n,c){return (n<<c)|(n>>>(32-c))}
+  var i,j,tmp,h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0,w=new Array(80),msg=[];
+  var u=unescape(encodeURIComponent(s)),len=u.length;
+  for(i=0;i<len;i++)msg.push(u.charCodeAt(i)&0xff);
+  msg.push(0x80);while(msg.length%64!==56)msg.push(0);
+  var bits=len*8,hi=Math.floor(bits/4294967296),lo=bits>>>0;
+  msg.push((hi>>>24)&0xff,(hi>>>16)&0xff,(hi>>>8)&0xff,hi&0xff,(lo>>>24)&0xff,(lo>>>16)&0xff,(lo>>>8)&0xff,lo&0xff);
+  for(j=0;j<msg.length;j+=64){
+    for(i=0;i<16;i++)w[i]=(msg[j+i*4]<<24)|(msg[j+i*4+1]<<16)|(msg[j+i*4+2]<<8)|msg[j+i*4+3];
+    for(i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+    var a=h0,b=h1,c=h2,d=h3,e=h4;
+    for(i=0;i<80;i++){
+      var f,k;
+      if(i<20){f=(b&c)|((~b)&d);k=0x5A827999}
+      else if(i<40){f=b^c^d;k=0x6ED9EBA1}
+      else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC}
+      else{f=b^c^d;k=0xCA62C1D6}
+      tmp=(rl(a,5)+f+e+k+w[i])|0;e=d;d=c;c=rl(b,30);b=a;a=tmp;
+    }
+    h0=(h0+a)|0;h1=(h1+b)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;
+  }
+  return [h0,h1,h2,h3,h4].map(function(x){return ("0000000"+(x>>>0).toString(16)).slice(-8)}).join("");
+}
+function slugOf(id){
+  var s=String(id).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""),x=sha1hex(String(id)).slice(0,6);
+  return s?s+"-"+x:x+"0000";
+}
+function cpText(t,done){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fbCopy(t,done)});return}
+  fbCopy(t,done);
+}
+function fbCopy(t,done){
+  try{var x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.style.position="fixed";x.style.top="-1000px";
+    document.body.appendChild(x);x.select();document.execCommand("copy");document.body.removeChild(x);done()}catch(e){}
+}
+function flash(el,msg){
+  if(el.getAttribute("data-fl"))return;
+  var o=el.textContent;el.setAttribute("data-fl","1");el.textContent=msg;
+  setTimeout(function(){el.textContent=o;el.removeAttribute("data-fl")},1800);
+}
+function doShare(u,t,el){
+  if(navigator.share){navigator.share({title:t,url:u}).catch(function(err){if(err&&err.name==="AbortError")return;cpText(u,function(){flash(el,"\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")})});return}
+  cpText(u,function(){flash(el,"\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")});
+}
 function render(){
   var l=apps.filter(function(a){return (!cat||a.c===cat)&&(!qv||(a.n+" "+a.d).toLowerCase().indexOf(qv)>=0)});
   l.sort(function(x,y){return y.s-x.s});
@@ -178,7 +223,8 @@ function render(){
   var h="";
   l.slice(0,100).forEach(function(a,i){
     var v=a.v[0]||[];
-    h+='<details class="app" data-i="'+apps.indexOf(a)+'"><summary><div class="ic" data-l="'+esc((a.n||"?").charAt(0).toUpperCase())+'">'+(a.ic?'<img loading="lazy" alt="" src="icons/'+a.id.replace(/[^A-Za-z0-9._-]/g,"_")+'.webp" onerror="this.parentNode.textContent=this.parentNode.getAttribute(\'data-l\')">':esc((a.n||"?").charAt(0).toUpperCase()))+'</div><div class="meta"><b>'+esc(a.n)+'</b><small>★ '+a.s+' • '+esc(a.l)+' • '+a.v.length+' نسخة'+(v[0]?' • '+esc(v[0]):'')+'</small></div><span class="tag">'+esc(a.c)+'</span></summary><div class="body"></div></details>';
+    var pg="a/"+slugOf(a.id)+"/";
+    h+='<details class="app" data-i="'+apps.indexOf(a)+'"><summary><div class="ic" data-l="'+esc((a.n||"?").charAt(0).toUpperCase())+'">'+(a.ic?'<img loading="lazy" alt="" src="icons/'+a.id.replace(/[^A-Za-z0-9._-]/g,"_")+'.webp" onerror="this.parentNode.textContent=this.parentNode.getAttribute(\'data-l\')">':esc((a.n||"?").charAt(0).toUpperCase()))+'</div><div class="meta"><b>'+esc(a.n)+'</b><small>★ '+a.s+' • '+esc(a.l)+' • '+a.v.length+' نسخة'+(v[0]?' • '+esc(v[0]):'')+'</small></div><span class="tag">'+esc(a.c)+'</span><div class="acts"><button class="sm" type="button" data-a="copy" data-u="'+pg+'">نسخ</button><a class="sm" data-a="open" href="'+pg+'">عرض الصفحة</a><button class="sm" type="button" data-a="share" data-u="'+pg+'" data-t="'+esc(a.n)+'">مشاركة</button></div></summary><div class="body"></div></details>';
   });
   $("list").innerHTML=h;
 }
@@ -195,8 +241,18 @@ $("list").addEventListener("toggle",function(e){
   h+='<div class="note">غير مُراجَع يدويًا. مفحوص آليًا (ترخيص + بصمة) بس. ثبّت لو بتثق في المطوّر. الأفضل تثبّته من داخل تطبيق كنز عشان التحقق من البصمة.</div>';
   d.querySelector(".body").innerHTML=h;
 },true);
-$("list").addEventListener("click",function(e){var b=e.target.closest("button[data-h]");if(!b)return;var t=b.getAttribute("data-h");
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="اتنسخت ✓"},function(){window.prompt("انسخ البصمة",t)})});
+$("list").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-h]");
+  if(b){var t=b.getAttribute("data-h");
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="اتنسخت ✓"},function(){window.prompt("انسخ البصمة",t)});return}
+  var el=e.target.closest("[data-a]");if(!el)return;
+  e.stopPropagation();
+  var k=el.getAttribute("data-a"),u=new URL(el.getAttribute("data-u")||el.getAttribute("href"),location.href).href;
+  if(k==="open"){e.preventDefault();location.href=u;return}
+  e.preventDefault();
+  if(k==="copy"){cpText(u,function(){flash(el,"تم النسخ")});return}
+  if(k==="share"){doShare(u,el.getAttribute("data-t")||document.title,el)}
+});
 })();
 </script>
 </body>
