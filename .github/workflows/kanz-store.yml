@@ -131,7 +131,7 @@ jobs:
               else:
                   note = 'live deployment %s differs: %d new, %d changed, %d only-on-live -> deploying' % (prod['id'][:8], len(new), len(changed), len(gone))
                   for p in (new + changed)[:10]:
-                      print('  new/changed:', p)
+                      print('  new/changed:', p, '| staged', staged[p], '| live', live.get(p))
                   for p in gone[:10]:
                       print('  only on live:', p)
           except Exception as e:
