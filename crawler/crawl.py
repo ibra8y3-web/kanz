@@ -1062,11 +1062,10 @@ def detect_dups(S):
     for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
         a["dup"] = None; a["maybe_dup"] = None
     for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
-        newest = a["versions"][0]["sha"] if a["versions"] else None
         for v in a["versions"]:
             o = owner_of.setdefault(v["sha"], a["id"])
-            if o != a["id"] and v["sha"] == newest:
-                a["dup"] = o      # the newest APK is byte-identical to an older entry's build
+            if o != a["id"]:
+                a["dup"] = o      # identical APK bytes already published by an older entry
     by_name = {}
     for a in S["apps"].values():
         if a["dup"]: continue
@@ -1217,6 +1216,17 @@ def main():
         checkpoint(S)
     except Stop as e:
         log("stopped early:", e)
+    # third-party F-Droid repos (config "fdroid_repos"): add-only sources, no GitHub API involved, so they run
+    # even if the API quota stopped the crawl. Appends apps whose package is not in the catalog yet.
+    try:
+        import fdroid_repos
+        _fdr = fdroid_repos.run(S, CFG, dict(log=log, now=now, new_app=new_app, merge_versions=merge_versions,
+                                             license_verdict=license_verdict, apk_ok=apk_ok, deny=DENY, vkey=vkey,
+                                             icons_dir=os.path.join(OUT, "icons"), icon_file=icon_file))
+        if _fdr.get("added"):
+            checkpoint(S)     # durable now, so a kill later in the cycle still commits these apps
+    except Exception as e:
+        log("fdroid repos failed:", repr(e))
     # APK icon extraction downloads release files (no API quota), so it runs even if the API quota stopped the crawl
     try:
         apk_icons_pass(S)

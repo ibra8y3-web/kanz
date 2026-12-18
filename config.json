@@ -127,5 +127,21 @@
  "vt_max_positives": 0,
  "lite_mb_per_run": 800,
  "lite_minutes": 8,
- "lite_patches_per_run": 6
+ "lite_patches_per_run": 6,
+ "fdroid_repos": [
+  "https://guardianproject.info/fdroid/repo/",
+  "https://briarproject.org/fdroid/repo/",
+  "https://mobileapp.bitwarden.com/fdroid/repo/",
+  "https://calyxos.gitlab.io/calyx-fdroid-repo/fdroid/repo/",
+  "https://static.cryptomator.org/android/fdroid/repo/",
+  "https://fdroid.fedilab.app/repo/",
+  "https://cdn.kde.org/android/fdroid/repo/",
+  "https://fdroid.libretro.com/repo/",
+  "https://www.collaboraoffice.com/downloads/fdroid/repo/",
+  "https://microg.org/fdroid/repo/",
+  "https://molly.im/fdroid/foss/fdroid/repo/",
+  "https://store.nethunter.com/repo/"
+ ],
+ "fdroid_repo_minutes": 6,
+ "fdroid_icons_per_run": 40
 }
