@@ -134,7 +134,20 @@ CSS = ("body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;ma
        ".h .ai{position:relative;width:84px;height:84px;border-radius:18px;background:#eee;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font:800 34px/1 system-ui;color:#7b3fe4;text-transform:uppercase;overflow:hidden}"
        ".h .ai::before{content:attr(data-i)}.h .ai img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#eee}"
        ".h>div{min-width:0}h1{overflow-wrap:anywhere}"
-       ".g b{min-width:0}.g b bdi{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;max-height:2.7em}")
+       ".g b{min-width:0}.g b bdi{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;max-height:2.7em}"
+       ".b.sh{display:block;width:100%;box-sizing:border-box;border:0;font:inherit;font-weight:bold;background:#f1effc;color:#5b3fd4;cursor:pointer}"
+       ".b.sh.ok{background:#dcfce7;color:#166534}")
+
+SHARE_JS = ('<script>(function(){var b=document.getElementById("shb");if(!b||!b.addEventListener)return;'
+    'function ok(){var l=document.getElementById("shl");b.className="b sh ok";l.textContent="تم نسخ الرابط";'
+    'setTimeout(function(){b.className="b sh";l.textContent="مشاركة الصفحة";},2500);}'
+    'function fb(u){try{var t=document.createElement("textarea");t.value=u;t.setAttribute("readonly","");'
+    't.style.position="fixed";t.style.top="-1000px";document.body.appendChild(t);t.select();'
+    'document.execCommand("copy");document.body.removeChild(t);ok();}catch(e){}}'
+    'b.addEventListener("click",function(){var u=b.getAttribute("data-u"),ti=b.getAttribute("data-t");'
+    'if(navigator.share){navigator.share({title:ti,url:u}).catch(function(err){if(err&&err.name==="AbortError")return;fb(u);});return;}'
+    'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){fb(u);});return;}'
+    'fb(u);});})();</script>')
 
 def render(n):
     sl = slug(n["id"]); name = n["name"]; desc = n["desc"]; url = SITE + "a/" + sl + "/"
@@ -177,12 +190,13 @@ def render(n):
             '<div><h1>%s</h1>%s</div></div><p class="s">%s</p>%s'
             '<div class="g" style="margin-top:14px"><div><b><bdi dir="ltr">%s</bdi></b>الإصدار</div><div><b><bdi dir="ltr">%s</bdi></b>الحجم</div><div><b><bdi dir="ltr">%s</bdi></b>الرخصة</div></div>'
             '<a class="b o" href="kanz://app?id=%s">افتح في كنز<br><small dir="ltr">Open in Kanz</small></a>'
-            '<a class="b p" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>%s%s</div>'
+            '<a class="b p" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>'
+            '<button class="b sh" type="button" id="shb" data-u="%s" data-t="%s"><span id="shl">مشاركة الصفحة</span><br><small dir="ltr">Share page</small></button>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
-            '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div></body></html>') % (
+            '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s</body></html>') % (
         e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
         e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
-        e(n["url"]), e(_mb(n["size"])), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]))
+        e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS)
 
 def _write(path, text):
     try:
