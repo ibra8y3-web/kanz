@@ -12,7 +12,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/catalog.json.gz"   # every crawl cycle publishes the catalog, so this fires right after it
+      - "docs/catalog.json.gz"
+  # The crawl pushes its catalog with the workflow GITHUB_TOKEN, and such a push
+  # creates no push events, so the trigger above cannot be relied on. This fires
+  # when a crawl run completes; the crawl also dispatches this workflow at the
+  # end of every cycle, which is what keeps the pages fresh between cycles.
+  workflow_run:
+    workflows: ["crawl"]
+    types: [completed]
 permissions:
   contents: write
 concurrency:

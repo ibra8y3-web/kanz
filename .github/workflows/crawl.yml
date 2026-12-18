@@ -14,6 +14,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write        # to dispatch the pages workflow after every cycle
 concurrency:
   group: crawl
   cancel-in-progress: false
@@ -77,6 +78,12 @@ jobs:
               if [ "$PUSHED" = "0" ]; then echo "::error::cycle $i produced a catalog commit that was never pushed"; FAILED=1; fi
             fi
             python crawler/indexnow.py --since-minutes 90 || true
+            # regenerate the app pages with the crawler code that is on main now,
+            # whatever tree this cycle started from (a GITHUB_TOKEN push creates no
+            # push events, so the pages workflow cannot trigger itself from here)
+            curl -sS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" \
+              -d '{"ref":"main"}' || echo "pages dispatch failed (not fatal for this cycle)"
             echo "::endgroup::"
             [ "$(date +%s)" -ge "$END" ] && { echo "time budget done after $i cycles"; break; }
             sleep 900

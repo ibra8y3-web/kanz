@@ -12,11 +12,15 @@ name: kanz-store deploy
 # thin or broken tree can never replace the live site.
 
 on:
+  # Any push to main: no path filter, so no docs/ change can slip past.
   push:
     branches: [main]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/kanz-store.yml'
+  # A commit pushed with the workflow GITHUB_TOKEN does not create push events,
+  # which is why the page-regeneration commits never reached this workflow.
+  # These two fire on the workflow completing instead, whatever token pushed.
+  workflow_run:
+    workflows: ["pages", "crawl"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
