@@ -55,9 +55,11 @@ jobs:
           git config user.email "kanz-bot@users.noreply.github.com"
           END=$(( $(date +%s) + 5*3600 ))
           i=0
+          FAILED=0
           while : ; do
             i=$((i+1))
             echo "::group::cycle $i  $(date -u +%FT%TZ)"
+            git rebase --abort 2>/dev/null || true   # a cycle must never start on top of an abandoned rebase
             timeout --signal=TERM --kill-after=60 3600 python crawler/crawl.py || echo "crawler stopped early (time cap or error); committing what it produced"
             python crawler/notify.py || true
             mkdir -p data docs
@@ -66,10 +68,13 @@ jobs:
               echo "no changes"
             else
               git commit -m "catalog update $(date -u +%F-%H%M)"
-              for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && break; sleep 5; done
+              PUSHED=0
+              for k in 1 2 3 4; do git pull --rebase -X ours origin main && git push && { PUSHED=1; break; }; git rebase --abort 2>/dev/null; sleep 5; done
+              if [ "$PUSHED" = "0" ]; then echo "::error::cycle $i produced a catalog commit that was never pushed"; FAILED=1; fi
             fi
             python crawler/indexnow.py --since-minutes 90 || true
             echo "::endgroup::"
             [ "$(date +%s)" -ge "$END" ] && { echo "time budget done after $i cycles"; break; }
             sleep 900
           done
+          if [ "$FAILED" = "1" ]; then echo "::error::at least one cycle produced work that never reached main"; exit 1; fi
