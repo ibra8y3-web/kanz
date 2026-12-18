@@ -5,17 +5,23 @@ name: pages retry
 #   Failed to create deployment (status: 403) ... Ensure GITHUB_TOKEN has
 #   permission "pages: write"   +   API rate limit exceeded for installation
 # The build and artifact upload succeed; only the deployment record fails, and the
-# same build succeeds when it runs again later. This workflow re-runs the failed
-# jobs, backing off because the cause is an API rate limit:
-#   attempt 1 fails -> wait 10 minutes -> re-run failed jobs
-#   attempt 2 fails -> wait 20 minutes -> re-run failed jobs
-#   attempt 3 fails -> stop, and let the failure stand
+# same build succeeds when it runs again later.
+#
+# This workflow cannot be triggered by that build directly: "pages build and
+# deployment" is a dynamic workflow, so a workflow_run trigger never fires for it
+# (verified 2026-12-18: run 282 failed and this workflow had zero runs). It polls
+# instead. On every cycle it looks at the newest pages build and re-runs its failed
+# jobs only when all of these hold:
+#   - it concluded failure, and it is less than 90 minutes old
+#   - run_attempt < 3  (at most two retries per build)
+#   - enough time has passed since it last moved: 10 minutes for the first retry,
+#     20 minutes for the second, so it never fights the rate limit that caused it
 # It never touches Pages settings and never deploys anything itself.
 
 on:
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -23,32 +29,55 @@ permissions:
 
 jobs:
   retry:
-    if: >-
-      github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
-      - name: Wait out the rate limit, then re-run the failed jobs
+      - name: Re-run a rate-limited github.io build, with backoff
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
-          wait_seconds=$(( ATTEMPT * 600 ))
-          echo "pages build run $RUN_ID on $BRANCH failed on attempt $ATTEMPT"
-          echo "waiting ${wait_seconds}s before re-running its failed jobs (rate limit, not a code failure)"
-          sleep "$wait_seconds"
-          code=$(curl -sS -o /tmp/rerun.out -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/rerun-failed-jobs")
-          echo "rerun-failed-jobs answered $code"
-          cat /tmp/rerun.out || true
-          if [ "$code" != "201" ] && [ "$code" != "204" ]; then
-            echo "::error::could not re-run the failed jobs of run $RUN_ID (http $code)"
-            exit 1
-          fi
+          python3 - <<'PY'
+          import datetime, json, os, urllib.request
+
+          API = 'https://api.github.com/repos/%s' % os.environ.get('GITHUB_REPOSITORY', 'ibra8y3-web/kanz')
+          TOK = os.environ['GH_TOKEN']
+
+          def call(path, method='GET'):
+              req = urllib.request.Request(API + path, method=method,
+                                           headers={'Authorization': 'Bearer ' + TOK,
+                                                    'Accept': 'application/vnd.github+json',
+                                                    'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  raw = r.read()
+                  return json.loads(raw) if raw else {}
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          runs = call('/actions/runs?per_page=40').get('workflow_runs', [])
+          pages = [r for r in runs if r['name'] == 'pages build and deployment']
+          if not pages:
+              print('no pages builds found')
+              raise SystemExit(0)
+          run = pages[0]
+          created = datetime.datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+          moved = datetime.datetime.fromisoformat(run['updated_at'].replace('Z', '+00:00'))
+          attempt = run.get('run_attempt', 1)
+          age_min = (now - created).total_seconds() / 60
+          since_min = (now - moved).total_seconds() / 60
+          print('newest pages build: run %s (%s) attempt %s, %s, age %.0f min, last moved %.0f min ago'
+                % (run.get('run_number'), run['id'], attempt, run['conclusion'], age_min, since_min))
+
+          if run['conclusion'] != 'failure':
+              print('nothing to do: it did not fail')
+          elif age_min > 90:
+              print('nothing to do: failure is older than 90 minutes, leaving it alone')
+          elif attempt >= 3:
+              print('nothing to do: already retried twice, leaving it failed')
+          else:
+              need = attempt * 10
+              if since_min < need:
+                  print('waiting: first retry waits 10 min, second waits 20 (need %.0f, have %.0f)' % (need, since_min))
+              else:
+                  call('/actions/runs/%s/rerun-failed-jobs' % run['id'], method='POST')
+                  print('re-ran failed jobs of run %s (attempt %s -> %s)' % (run['id'], attempt, attempt + 1))
+          PY
