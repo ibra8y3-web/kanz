@@ -1062,10 +1062,11 @@ def detect_dups(S):
     for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
         a["dup"] = None; a["maybe_dup"] = None
     for a in sorted(S["apps"].values(), key=lambda a: (a["added"], a["id"])):
+        newest = a["versions"][0]["sha"] if a["versions"] else None
         for v in a["versions"]:
             o = owner_of.setdefault(v["sha"], a["id"])
-            if o != a["id"]:
-                a["dup"] = o      # identical APK bytes already published by an older entry
+            if o != a["id"] and v["sha"] == newest:
+                a["dup"] = o      # the newest APK is byte-identical to an older entry's build
     by_name = {}
     for a in S["apps"].values():
         if a["dup"]: continue
