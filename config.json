@@ -81,7 +81,7 @@
  "deny_regex": "\\b(mod(ded)?|cracked?|hack(ed)?|patched|premium[ -]?(unlocked|free)|unlocked|nulled|revanced|lucky ?patcher|apk ?mirror|apk ?downloader|pirat\\w*|warez|keygen|no[- ]?ads? ?mod)\\b",
  "max_apk_mb": 150,
  "max_hash_download_mb_per_run": 800,
- "max_runtime_minutes": 40,
+ "max_runtime_minutes": 30,
  "max_versions_kept": 0,
  "reject_recheck_days": 30,
  "delta_window_revs": 40,
@@ -107,10 +107,10 @@
  "apk_icon_full_mb": 30,
  "apk_icon_mb_per_run": 1500,
  "apk_icons_fdroid_per_run": 300,
- "apk_icon_minutes": 12,
+ "apk_icon_minutes": 8,
  "shots_apps_per_run": 120,
  "shots_max_mb": 120,
- "shots_minutes": 8,
+ "shots_minutes": 5,
  "scan_apk_submissions": true,
  "danger_perms": [
   "android.permission.SEND_SMS",
@@ -126,7 +126,7 @@
  "vt_enabled": false,
  "vt_max_positives": 0,
  "lite_mb_per_run": 800,
- "lite_minutes": 8,
+ "lite_minutes": 5,
  "lite_patches_per_run": 6,
  "fdroid_repos": [
   "https://guardianproject.info/fdroid/repo/",
@@ -142,6 +142,6 @@
   "https://molly.im/fdroid/foss/fdroid/repo/",
   "https://store.nethunter.com/repo/"
  ],
- "fdroid_repo_minutes": 6,
+ "fdroid_repo_minutes": 4,
  "fdroid_icons_per_run": 40
 }
