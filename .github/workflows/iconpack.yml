@@ -9,9 +9,9 @@ on:
   workflow_dispatch: {}
   schedule:
     - cron: "43 2 * * *"        # once a day, after the night crawl
-  workflow_run:
-    workflows: ["crawl"]
-    types: [completed]
+  # Not on every crawl run: the crawl runs for hours at a time and a daily icon
+  # pass is enough, and each icon run competes for the same repo and the same
+  # API budget as the crawler.
 
 permissions:
   contents: write
