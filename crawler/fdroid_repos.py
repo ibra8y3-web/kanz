@@ -72,7 +72,7 @@ def _v2_versions(entry, base):
         man = v.get("manifest") or {}
         out.append({"tag": str(man.get("versionName") or vc), "date": _ms_date(v.get("added")),
                     "file": name, "size": int(f.get("size") or 0), "sha": sha,
-                    "url": base + "apk/" + urllib.parse.quote(name), "pre": 0})
+                    "url": base + "apk/" + urllib.parse.quote(name), "hs": "api", "pre": 0})
     return out
 
 
@@ -85,7 +85,7 @@ def _v1_versions(entry, base):
             continue
         out.append({"tag": str(v.get("versionName") or v.get("versionCode") or "?"), "date": _ms_date(v.get("added")),
                     "file": name, "size": int(v.get("size") or 0), "sha": sha,
-                    "url": base + urllib.parse.quote(name), "pre": 0})
+                    "url": base + urllib.parse.quote(name), "hs": "api", "pre": 0})
     return out
 
 
@@ -344,7 +344,7 @@ def run(S, CFG, h, dry=False):
         log("FDREPO NEW", base, pkg, len(vs), "versions")
 
     report = {"repos": len([p for p in per_repo if p["state"].startswith("ok")]), "packages": len(chosen),
-              "added": sum(p.get("added", 0) for p in per_repo), "per_repo": [], "details": details}
+              "added": sum(v.get("added", 0) for v in counts.values()), "per_repo": [], "details": details}
     for p in per_repo:
         row = dict(p)
         row.update(counts.get(p["repo"], {}))
