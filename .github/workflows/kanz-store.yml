@@ -1,0 +1,76 @@
+name: kanz-store deploy
+
+# Publishes the repo's docs/ to the Cloudflare Pages project kanz-store
+# (https://kanz-store.pages.dev), which is the catalog host the app reads.
+# The published set matches what the site serves today: docs/ minus the folders
+# that are served from github.io (icons/, shots/, api/v1/apps/), minus the
+# per-app qr.png files, minus api/index.html, and minus any single asset over
+# Cloudflare's 25 MiB per-file cap (none of those are served today either).
+# Patches under docs/p/ ARE published.
+#
+# Fail-closed: the guards below abort the run before anything uploads, so a
+# thin or broken tree can never replace the live site.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/kanz-store.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kanz-store-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Stage the published set
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          rsync -a \
+            --exclude '/icons/' \
+            --exclude '/shots/' \
+            --exclude '/api/v1/apps/' \
+            --exclude '/api/index.html' \
+            --exclude 'qr.png' \
+            docs/ _site/
+          over=$(find _site -type f -size +25M | sort || true)
+          if [ -n "$over" ]; then
+            echo "dropping assets over the 25 MiB Pages cap (not served today):"
+            echo "$over"
+            find _site -type f -size +25M -delete
+          fi
+          files=$(find _site -type f | wc -l)
+          pfiles=$(find _site/p -type f | wc -l)
+          bytes=$(du -sb _site | cut -f1)
+          echo "staged $files files ($pfiles patches), $bytes bytes"
+          test "$files" -ge 14000
+          test "$pfiles" -ge 300
+          test "$bytes" -ge 500000000
+          test -f _site/index.html
+          test -f _site/meta.json
+          test -f _site/app.json
+          test -f _site/catalog.json.gz
+          test -f _site/kanz.apk
+          test -f _site/_redirects
+          test -f _site/a/ibra8y3-web-kanz-3ab427/index.html
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 49ba8ee6479435d6fa3f7afb79ccdd9b
+          command: pages deploy _site --project-name=kanz-store --branch=main

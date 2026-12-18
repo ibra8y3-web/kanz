@@ -1,0 +1,7 @@
+# kanz-store: this project does not apply _redirects (verified 2026-12-18: static,
+# splat and external rules were all ignored and the file was served back as a plain
+# asset; a Pages Function on this deploy path does not run either). The rules below
+# are the intended spec, kept so they take effect if the deploy path ever parses them.
+/icons/* https://ibra8y3-web.github.io/kanz/icons/:splat 302
+/ic/* https://ibra8y3-web.github.io/kanz/ic/:splat 302
+/shots/* https://ibra8y3-web.github.io/kanz/shots/:splat 302
