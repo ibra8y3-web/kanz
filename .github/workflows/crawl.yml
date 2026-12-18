@@ -26,6 +26,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # a real token, not the workflow's own: commits pushed with GITHUB_TOKEN
+          # create no push events, so nothing downstream (pages build, deploy,
+          # share host) can react to a cycle. This one pushes like a person does.
+          token: ${{ secrets.KANZ_PUSH_TOKEN }}
+          persist-credentials: true
       - name: restore previous catalog from history if missing
         run: |
           mkdir -p data docs/icons
