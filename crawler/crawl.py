@@ -1095,8 +1095,32 @@ def public(a):
 
 PUB = []
 
+SELF_REPO = "ibra8y3-web/kanz-app"   # where the store's own releases live
+
+def self_versions(ver, j, url):
+    """The store's own history: the current build from app.json first, then the releases of
+    SELF_REPO newest first. The app.json build is never repeated, and a release that ships
+    exactly the same bytes as the current build is not listed twice."""
+    cur = {"tag": "v" + ver, "date": now()[:10], "file": j.get("file", "kanz.apk"),
+           "size": int(j["size"]), "sha": j["sha256"], "url": url, "hs": "api", "pre": 0}
+    out = [cur]
+    try:
+        st, etag, rels = gh_releases(SELF_REPO, None)
+        hist = gh_collect(SELF_REPO, rels or []) if rels else []
+        hist.sort(key=lambda v: (v.get("date") or "", v.get("tag") or ""), reverse=True)
+        seen_tag = {cur["tag"]}
+        for v in hist:
+            if v.get("sha") == cur["sha"] or v.get("tag") in seen_tag: continue
+            seen_tag.add(v.get("tag"))
+            out.append(v)
+    except Exception as e:
+        log("self history skipped", repr(e))
+    return out
+
 def self_entry():
-    """the store lists itself: version/size/sha come from docs/app.json (same file the in-app self-update uses)"""
+    """the store lists itself. The current version comes from docs/app.json (the same file the
+    in-app self-update reads), and the rest of the history comes from the releases of
+    SELF_REPO, the way every other app gets its versions."""
     try:
         j = json.load(open(os.path.join(OUT, "app.json"), encoding="utf-8"))
         if not os.path.exists(os.path.join(OUT, j.get("file", "kanz.apk"))): return None
@@ -1123,7 +1147,8 @@ def self_entry():
         return {"id": iid, "h": "github", "n": "كنز (Kanz)", "d": "متجر تطبيقات مفتوحة المصدر بالعربي. من هنا بتحدّث المتجر نفسه.",
                 "l": "FOSS", "s": 0, "u": "https://ibra8y3-web.github.io/kanz/", "c": "أدوات النظام", "o": "kanz",
                 "ic": 1 if os.path.exists(ico) else 0, "add": "2026-11-26", "r": 0, "dup": None, "md": None, "arch": 0,
-                "v": [["v" + ver, now()[:10], j.get("file", "kanz.apk"), int(j["size"]), j["sha256"], url, "api", 0, 0, 0]]}
+                "v": [[v["tag"], v["date"], v["file"], v["size"], v["sha"], v["url"], v["hs"], v.get("pre", 0), v.get("gone", 0), v.get("sup", 0)]
+                      for v in self_versions(ver, j, url)]}
     except Exception as e:
         log("self entry skipped", repr(e)); return None
 
