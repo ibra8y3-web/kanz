@@ -20,6 +20,11 @@ class Stop(Exception): pass
 
 def now(): return datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
 def out_of_time(): return time.time() - START > CFG["max_runtime_minutes"] * 60
+
+def time_cap(share):
+    """deadline for one phase of the cycle, as a share of max_runtime_minutes.
+    Discovery and the recheck of known apps each get a fixed share, so neither can eat the cycle."""
+    return START + CFG["max_runtime_minutes"] * 60 * max(0.0, min(1.0, share))
 def log(*a): print(*a, file=sys.stderr, flush=True)
 
 def http(url, etag=None, host="github", accept=None):
@@ -562,11 +567,14 @@ def gh_user_repos(S, owner):
         if len(d) < 100: break
         page += 1
 
-def gh_recheck(S):
-    """watch imported apps for new releases (conditional requests, 304 is free)"""
+def gh_recheck(S, cap=None, limit=None):
+    """watch imported apps for new releases (conditional requests, 304 is free).
+    limit: check at most this many, oldest-checked first, so one cycle never spends the whole
+    token budget on the recheck; the next cycle continues where this one stopped."""
     apps = sorted([a for a in S["apps"].values() if a["host"] == "github"], key=lambda a: a["checked"])
+    if limit: apps = apps[:int(limit)]
     for a in apps:
-        if out_of_time(): break
+        if out_of_time() or (cap and time.time() > cap): break
         st, et, rels = gh_releases(a["id"], a["etag"])
         stats["checked"] += 1
         a["checked"] = now()
@@ -1233,18 +1241,31 @@ def main():
         try: process_submissions(S)
         except Stop: raise
         except Exception as e: log("submissions failed:", repr(e))
-        gh_recheck(S)
+        # discovery comes first, on a reserved share of the cycle: the recheck of the apps already
+        # known used to run before it and could use up the whole cycle, leaving every search unrun
+        dcap = time_cap(CFG.get("discovery_share", 0.4))
         pages = CFG["pages_per_query_first_run"] if first else CFG["pages_per_query_next_runs"]
+        done_q = 0
         for q in CFG["github_queries"]:
-            if out_of_time(): break
+            if out_of_time() or time.time() > dcap or done_q >= CFG.get("search_queries_per_cycle", 6): break
+            done_q += 1
             since = S["disc"].get(q)
             if since:   # incremental: a little overlap
                 d = datetime.datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ") - datetime.timedelta(days=1)
                 since_q = d.strftime("%Y-%m-%d")
             else: since_q = None
-            gh_search(S, q, pages, since_q)
+            n = gh_search(S, q, pages, since_q)
             S["disc"][q] = now()
+            log("search", q, "candidates", n)
             checkpoint(S)
+        for fn in (gl_run, cb_run):
+            if out_of_time() or time.time() > dcap: break
+            try: fn(S)
+            except Stop as e: log("stopped", fn.__name__, e)
+            checkpoint(S)
+        # the apps already known get their own share of the cycle, never all of it
+        gh_recheck(S, time_cap(CFG.get("discovery_share", 0.4) + CFG.get("recheck_share", 0.45)),
+                   limit=CFG.get("recheck_per_cycle", 300))
         sweep(S)
         refresh_meta(S)
         icons_pass(S)
@@ -1279,10 +1300,6 @@ def main():
     except Exception as e: log("lite pass failed:", repr(e))
     try: checkpoint(S)
     except Exception as e: log("checkpoint failed", repr(e))
-    for fn in (gl_run, cb_run):
-        try:
-            if not out_of_time(): fn(S)
-        except Stop as e: log("stopped", fn.__name__, e)
     cur = sig(S); meta = publish(S, cur != _last_sig[0]); save_state(S)
     try:
         import pages
