@@ -1244,11 +1244,22 @@ def main():
         # discovery comes first, on a reserved share of the cycle: the recheck of the apps already
         # known used to run before it and could use up the whole cycle, leaving every search unrun
         dcap = time_cap(CFG.get("discovery_share", 0.4))
+        # GitLab and Codeberg cost a handful of requests each: they go first in the discovery
+        # window, so the GitHub search can never squeeze them out of the cycle
+        for fn in (gl_run, cb_run):
+            if out_of_time() or time.time() > dcap: break
+            try: fn(S)
+            except Stop as e: log("stopped", fn.__name__, e)
+            checkpoint(S)
         pages = CFG["pages_per_query_first_run"] if first else CFG["pages_per_query_next_runs"]
+        qs = CFG["github_queries"]
+        # round-robin from where the last cycle stopped: a per-cycle limit must not keep hitting
+        # the same first queries every cycle and leave the rest unrun
+        qpos = int(S.get("qpos", 0)) % max(1, len(qs))
         done_q = 0
-        for q in CFG["github_queries"]:
+        for i in range(len(qs)):
             if out_of_time() or time.time() > dcap or done_q >= CFG.get("search_queries_per_cycle", 6): break
-            done_q += 1
+            q = qs[(qpos + i) % len(qs)]
             since = S["disc"].get(q)
             if since:   # incremental: a little overlap
                 d = datetime.datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ") - datetime.timedelta(days=1)
@@ -1256,12 +1267,9 @@ def main():
             else: since_q = None
             n = gh_search(S, q, pages, since_q)
             S["disc"][q] = now()
+            S["qpos"] = (qpos + i + 1) % len(qs)
+            done_q += 1
             log("search", q, "candidates", n)
-            checkpoint(S)
-        for fn in (gl_run, cb_run):
-            if out_of_time() or time.time() > dcap: break
-            try: fn(S)
-            except Stop as e: log("stopped", fn.__name__, e)
             checkpoint(S)
         # the apps already known get their own share of the cycle, never all of it
         gh_recheck(S, time_cap(CFG.get("discovery_share", 0.4) + CFG.get("recheck_share", 0.45)),
