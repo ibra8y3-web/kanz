@@ -79,7 +79,7 @@
   "OFL-1.1"
  ],
  "deny_regex": "\\b(mod(ded)?|cracked?|hack(ed)?|patched|premium[ -]?(unlocked|free)|unlocked|nulled|revanced|lucky ?patcher|apk ?mirror|apk ?downloader|pirat\\w*|warez|keygen|no[- ]?ads? ?mod)\\b",
- "max_apk_mb": 150,
+ "max_apk_mb": 500,
  "max_hash_download_mb_per_run": 800,
  "max_runtime_minutes": 30,
  "max_versions_kept": 0,
