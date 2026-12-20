@@ -21,17 +21,39 @@ name: pages retry
 on:
   schedule:
     - cron: '*/10 * * * *'
+  # GitHub throttles that schedule hard on a busy repo: through 2026-12-19/20 it
+  # fired every 3-4 hours instead of every 10 minutes, so failed builds sat stale
+  # for hours and had to be re-run by hand. These workflow_run events fire on
+  # every push that can start a Pages build, which is the moment a failure becomes
+  # possible, and they are delivered immediately. The schedule stays as a fallback.
+  workflow_run:
+    workflows: ["pages", "crawl", "kanz-store deploy"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   actions: write
   contents: read
 
+# One run at a time, newest pending replaces older pending: an event-triggered run
+# sleeps first (below), so cancelling it in favour of the next event would starve
+# the retry on a repo that pushes every few minutes.
+concurrency:
+  group: pages-retry
+  cancel-in-progress: false
+
 jobs:
   retry:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # A workflow_run fires the instant the triggering workflow ends, which is
+      # before the Pages build it started has failed and before the 10-minute
+      # first-retry backoff has passed. Wait that out once here, then let the
+      # unchanged logic below decide.
+      - name: Let the Pages build fail and the backoff elapse
+        if: github.event_name == 'workflow_run'
+        run: sleep 660
       - name: Re-run a rate-limited github.io build, with backoff
         env:
           GH_TOKEN: ${{ github.token }}
