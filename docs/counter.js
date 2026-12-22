@@ -1,6 +1,20 @@
 /* Kanz counter widget - additive, fail-safe.
    Shows a small line with real numbers from the counter Worker; if the Worker is
    unreachable or returns no numbers, the line never appears and nothing else changes. */
+/* load the site's language layer on pages that only include this file (generated app pages) */
+(function () {
+  try {
+    if (window.__kanzI18n || document.getElementById('kanz-i18n')) return;
+    var s = document.currentScript, all = document.getElementsByTagName('script'), i;
+    if (!s || !s.src) { for (i = all.length - 1; i >= 0; i--) { if (/counter\.js/.test(all[i].src)) { s = all[i]; break; } } }
+    if (!s || !s.src) return;
+    var e = document.createElement('script');
+    e.id = 'kanz-i18n';
+    e.src = s.src.replace(/counter\.js(\?.*)?$/, 'i18n.js');
+    document.head.appendChild(e);
+  } catch (e) {}
+})();
+
 (function () {
   var BASE = window.KANZ_COUNTER_BASE || 'https://kanz-counter.ly5301679.workers.dev';
   var bar = null, timer = null;

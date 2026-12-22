@@ -243,7 +243,7 @@ def render(n):
             '<button class="b sh" type="button" id="shb" data-u="%s" data-t="%s"><span id="shl">مشاركة الصفحة</span><br><small dir="ltr">Share page</small></button>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
             '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s'
-            '<script defer src="../../nayr-share.js"></script><script defer src="../../counter.js"></script></body></html>') % (
+            '<script defer src="../../nayr-share.js"></script><script src="../../i18n.js"></script><script defer src="../../counter.js"></script></body></html>') % (
         e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
         e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
         e(n["id"]), e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS)
@@ -271,7 +271,7 @@ LIST_HTML = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-
              'var m=document.getElementById("m");if(!ids.length){m.textContent="القائمة فاضية.";return}'
              'fetch("../names.json").then(function(r){return r.json()}).then(function(N){var u=document.getElementById("u");m.textContent="";'
              'ids.forEach(function(s){var li=document.createElement("li"),a=document.createElement("a");a.className="l";a.href="../a/"+s+"/";a.textContent=N[s]||s;li.appendChild(a);u.appendChild(li)})})'
-             '.catch(function(){m.textContent="تعذر تحميل الأسماء."})})();</script></body></html>')
+             '.catch(function(){m.textContent="تعذر تحميل الأسماء."})})();</script><script src="../i18n.js"></script></body></html>')
 
 API_VERSION = 1
 def _api_app(n, sl, gen):
@@ -333,7 +333,7 @@ curl -s @SITE@api/v1/apps/&lt;slug&gt;.json | jq '.versions[0]'</pre>
 <ul><li><code>GET api/v1/index.json</code>: slim index of all @COUNT@ apps.</li><li><code>GET api/v1/apps/{slug}.json</code>: full record with every known version and SHA-256.</li><li><code>GET api/v1/schema.json</code>: JSON Schema.</li></ul>
 <p class="s">URLs are stable under /v1/. Breaking changes will ship as /v2/. GitHub Pages serves static files with permissive CORS headers, so browsers can read them directly. Each record has <code>kind</code>: <code>live</code> (checked by the crawler each run) or <code>baked</code> (static snapshot, may be older). <code>license</code> is an SPDX id or null if undeclared.</p>
 <p class="s">To add an app, open an issue with the "Submit an app to Kanz" form and paste the link (GitHub, GitLab, Codeberg, or the app's F-Droid page). The crawler checks it (open license + APK + SHA-256 + permissions) and replies on the issue; trusted developers are listed automatically, others wait for the owner's review. To prove repo ownership, place the bot's code in a KANZ-VERIFY.txt file at the repo root. To merge the data into your own system, poll index.json and compare <code>latest_version</code>/<code>updated</code>. Files in data/ and docs/ are generated and overwritten by the crawler, so contribute through the submit form or issues/PRs against crawler/.</p></div>
-</div></body></html>"""
+</div><script src="../i18n.js"></script></body></html>"""
 
 def generate(apps, out, icon_file, limit=None):
     """apps: public live app dicts. Returns (files_written, total_pages)."""
@@ -367,14 +367,14 @@ def generate(apps, out, icon_file, limit=None):
         '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كل التطبيقات | كنز</title>'
         '<meta name="description" content="تصفح %d تطبيق أندرويد مفتوح المصدر ومجاني في متجر كنز - تحميل APK مباشر وبصمة SHA-256 لكل نسخة.">'
         '<link rel="canonical" href="%sa/"><link rel="stylesheet" href="style.css"></head><body><div class="top"><a href="../">كنز | Kanz</a></div>'
-        '<div class="w"><div class="card bk"><h1>كل التطبيقات (%d)</h1>%s</div></div></body></html>' % (len(rows), SITE, len(rows), li))
+        '<div class="w"><div class="card bk"><h1>كل التطبيقات (%d)</h1>%s</div></div><script src="../i18n.js"></script></body></html>' % (len(rows), SITE, len(rows), li))
     for k, v in buckets.items():
         ul = "".join('<li><a class="l" href="../%s/">%s</a></li>' % (sl, html.escape(nm)) for nm, sl, _ in v)
         wrote += _write(os.path.join(out, "a", "b", k + ".html"),
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيقات بحرف %s | كنز</title>'
             '<meta name="description" content="%d تطبيق أندرويد مفتوح المصدر يبدأ اسمه بحرف %s - تحميل APK مجاني ومباشر من متجر كنز.">'
             '<link rel="canonical" href="%sa/b/%s.html"><link rel="stylesheet" href="../style.css"></head><body><div class="top"><a href="../../">كنز | Kanz</a></div>'
-            '<div class="w"><div class="card"><h1>%s (%d)</h1><ul>%s</ul><p class="s"><a class="l" href="../">كل الحروف</a></p></div></div></body></html>' % (html.escape(k.upper()), len(v), html.escape(k.upper()), SITE, k, html.escape(k.upper()), len(v), ul))
+            '<div class="w"><div class="card"><h1>%s (%d)</h1><ul>%s</ul><p class="s"><a class="l" href="../">كل الحروف</a></p></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k.upper()), len(v), html.escape(k.upper()), SITE, k, html.escape(k.upper()), len(v), ul))
     for k, v in groups.items():
         v = sorted(v, key=lambda x: x["name"].lower())[:300]
         ul = "".join('<li><a class="l" href="../../a/%s/">%s</a></li>' % (slug(x["id"]), html.escape(x["name"])) for x in v)
@@ -382,7 +382,7 @@ def generate(apps, out, icon_file, limit=None):
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيقات %s | كنز</title>'
             '<meta name="description" content="تطبيقات أندرويد مفتوحة المصدر من %s على متجر كنز - تحميل APK مباشر ومجاني.">'
             '<link rel="canonical" href="%sd/%s/"><link rel="stylesheet" href="../../a/style.css"></head><body><div class="top"><a href="../../">كنز | Kanz</a></div>'
-            '<div class="w"><div class="card"><h1><bdi dir="ltr">%s</bdi></h1><p class="n">تطبيقات مجمّعة حسب صاحب المستودع أو اسم الحزمة (مش دايمًا نفس المطوّر بالظبط).</p><ul>%s</ul></div></div></body></html>' % (html.escape(k), html.escape(k), SITE, slug(k), html.escape(k), ul))
+            '<div class="w"><div class="card"><h1><bdi dir="ltr">%s</bdi></h1><p class="n">تطبيقات مجمّعة حسب صاحب المستودع أو اسم الحزمة (مش دايمًا نفس المطوّر بالظبط).</p><ul>%s</ul></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k), html.escape(k), SITE, slug(k), html.escape(k), ul))
     wrote += _api_files(out, api, gen)
     wrote += _write(os.path.join(out, "names.json"), json.dumps(names, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
     wrote += _write(os.path.join(out, "l", "index.html"), LIST_HTML)
