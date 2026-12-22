@@ -44,13 +44,13 @@
   function hide() { if (bar) { bar.parentNode && bar.parentNode.removeChild(bar); bar = null; } }
 
   function refresh() {
-    get('/stats', 2500).then(paint).catch(hide);
+    get('/stats', 6000).then(paint).catch(hide);
   }
 
   function ping() {
     var c = cid();
     if (!c) return;
-    get('/ping?cid=' + encodeURIComponent(c), 2500).then(function () { setTimeout(refresh, 800); }).catch(function () {});
+    get('/ping?cid=' + encodeURIComponent(c), 8000).then(function () { setTimeout(refresh, 800); }).catch(function () {});
   }
 
   function countDownload(kind, id) {
