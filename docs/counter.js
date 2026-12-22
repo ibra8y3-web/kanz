@@ -59,10 +59,12 @@
   function countDownload(kind, id) {
     var c = cid();
     var q = '/hit?t=' + kind + (id ? '&id=' + encodeURIComponent(id) : '') + (c ? '&cid=' + encodeURIComponent(c) : '');
+    // keepalive fetch survives the navigation to the APK; sendBeacon is only the fallback
     try {
-      if (navigator.sendBeacon) { navigator.sendBeacon(BASE + q); return; }
-    } catch (e) {}
-    fetch(BASE + q, {method: 'POST', cache: 'no-store', keepalive: true}).catch(function () {});
+      fetch(BASE + q, {method: 'POST', cache: 'no-store', keepalive: true}).catch(function () { try { if (navigator.sendBeacon) navigator.sendBeacon(BASE + q); } catch (e) {} });
+    } catch (e) {
+      try { if (navigator.sendBeacon) navigator.sendBeacon(BASE + q); } catch (e2) {}
+    }
   }
 
   function wire() {
