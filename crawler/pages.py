@@ -1,6 +1,6 @@
 """Static site generator: one page per app (live catalog + baked F-Droid-style catalog), browse index, names.json for shared lists,
 shared-list page, sitemap.xml. Slug = lowercase id with non-alphanumerics as '-', plus first 6 hex of sha1(id). The Android app computes the same slug."""
-import os, re, json, hashlib, html, urllib.parse, datetime, sys
+import os, re, json, gzip, hashlib, html, urllib.parse, datetime, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 try:
     import segno
@@ -103,8 +103,12 @@ def live_items(apps, icon_file, out):
 def baked_items(out):
     f = os.path.join(HERE, "baked.tsv")
     if not os.path.exists(f): return
-    try: cats = [l.strip() for l in open(os.path.join(HERE, "cats.txt"), encoding="utf-8")]
-    except Exception: cats = []
+    # the app's own category list (same order as the indices in baked.tsv); cats.txt is the older short list
+    cats = []
+    for fn in ("cats_app.txt", "cats.txt"):
+        try: cats = [l.strip() for l in open(os.path.join(HERE, fn), encoding="utf-8") if l.strip()]
+        except Exception: cats = []
+        if cats: break
     for ln in open(f, encoding="utf-8"):
         p = ln.rstrip("\n").split("\t")
         if len(p) < 13: continue
@@ -120,6 +124,30 @@ def baked_items(out):
         except Exception: cn = ""
         yield {"id": pk, "name": name, "letter": next((ch for ch in name if ch.isalnum()), "?"), "desc": (desc or sm).strip(), "ver": vn, "size": size, "sha": sha, "url": base + apk, "lic": lic, "icon": ic,
                "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SITE, "date": d, "self": False, "cat": cn, "live": False, "vers": []}
+
+def fd_feed(items, out):
+    """Publish the baked (F-Droid-style) apps the app carries inside its APK, so the site's browse
+    list shows the same set and the same total as the app. Additive: the app never reads this file."""
+    baked = [n for n in items if not n.get("live")]
+    rows = []
+    for n in baked:
+        v = n.get("vers") or []
+        f = v[0][2] if v and len(v[0]) > 2 else ""
+        try: size = int(n.get("size") or 0)
+        except Exception: size = 0
+        rows.append([n["id"], n["name"], (n.get("desc") or "")[:140], n.get("cat") or "", n.get("lic") or "",
+                     n.get("ver") or "", (n.get("date") or "")[:10], size, n.get("sha") or "",
+                     n.get("url") or "", n.get("icon") or "", f, n.get("src") or ""])
+    payload = json.dumps({"fmt": 1, "count": len(rows), "apps": rows}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    gz = gzip.compress(payload, 9, mtime=0)
+    w = _write_bytes(os.path.join(out, "fd.json.gz"), gz)
+    live = len([n for n in items if n.get("live")])
+    try: full = int(json.load(open(os.path.join(out, "meta.json"), encoding="utf-8")).get("full_bytes") or 0)
+    except Exception: full = 0
+    meta = {"count": len(rows), "bytes": len(gz), "live": live, "total": live + len(rows), "total_bytes": full + len(gz)}
+    w += _write(os.path.join(out, "fdmeta.json"), json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
+    return w
+
 
 CSS = ("body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;margin:0;background:#f6f6fb;color:#1c1b29}"
        ".w{max-width:640px;margin:0 auto;padding:16px}.top{background:linear-gradient(135deg,#2b1f8f,#7b3fe4);color:#fff;padding:14px 16px}"
@@ -291,6 +319,7 @@ def generate(apps, out, icon_file, limit=None):
     """apps: public live app dicts. Returns (files_written, total_pages)."""
     items = list(live_items(apps, icon_file, out)); live_ids = {i["id"] for i in items}
     items += [b for b in baked_items(out) if b["id"] not in live_ids]
+    all_items = items
     if limit: items = items[:limit]
     wrote = 0; rows = []; names = {}
     groups = {}
@@ -337,6 +366,7 @@ def generate(apps, out, icon_file, limit=None):
     wrote += _api_files(out, api, gen)
     wrote += _write(os.path.join(out, "names.json"), json.dumps(names, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
     wrote += _write(os.path.join(out, "l", "index.html"), LIST_HTML)
+    wrote += fd_feed(all_items, out)
     sm = ['<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "<url><loc>%s</loc></url>" % SITE, "<url><loc>%sa/</loc></url>" % SITE]
     for k in sorted(buckets): sm.append("<url><loc>%sa/b/%s.html</loc></url>" % (SITE, k))
     sm.append("<url><loc>%sdevelopers/</loc></url>" % SITE)

@@ -88,7 +88,7 @@ footer{padding:36px 0 40px;color:var(--sub);font-size:13px;text-align:center}
     <div class="card"><span class="i">🆓</span><b>مفتوح المصدر فقط</b>ترخيص مفتوح معروف لكل تطبيق، وبدون كراك أو mod.</div>
     <div class="card"><span class="i">🔐</span><b>بصمة لكل نسخة</b>بنعرض SHA-256 والتطبيق بيتأكد منها قبل التثبيت.</div>
     <div class="card"><span class="i">🗂</span><b>كل النسخ القديمة</b>النسخ الجديدة بتتضاف وبس، ومفيش نسخة بتتمسح.</div>
-    <div class="card"><span class="i">📶</span><b>خفيف على الداتا</b>التطبيق حجمه حوالي 2 MB، وبيعرض حجم أي تحميل قبل ما يبدأ. التحديثات الجزئية والأيقونات على الواي فاي.</div>
+    <div class="card"><span class="i">📶</span><b>خفيف على الداتا</b>التطبيق حجمه حوالي <span id="apsz">4.5 MB</span>، وبيعرض حجم أي تحميل قبل ما يبدأ. التحديثات الجزئية والأيقونات على الواي فاي.</div>
     <div class="card"><span class="i">🔄</span><b>بيكبر لوحده</b>فاحص آلي كل 30 دقيقة بيدوّر على تطبيقات جديدة وإصدارات جديدة.</div>
     <div class="card"><span class="i">📥</span><b>تنزيلاتي</b>قايمة بكل اللي نزّلته أو ثبّته وحالته: جاري، محمّل، مثبّت.</div>
   </div>
@@ -97,7 +97,7 @@ footer{padding:36px 0 40px;color:var(--sub);font-size:13px;text-align:center}
 <section id="install">
   <h2>خطوات التثبيت</h2>
   <div class="card"><ol class="steps">
-    <li>اضغط زر <b>تحميل كنز</b> فوق (الملف حوالي 2 MB).</li>
+    <li>اضغط زر <b>تحميل كنز</b> فوق (الملف حوالي <span id="apsz2">4.5 MB</span>).</li>
     <li>افتح الملف من التنزيلات. لو أندرويد سأل، اسمح للمتصفح بتثبيت التطبيقات (مرة واحدة).</li>
     <li>اضغط <b>تثبيت</b>. لو عندك نسخة قديمة من كنز هتتحدّث فوقها وبياناتك بتفضل.</li>
     <li>افتح كنز. أول مرة هيزامن التطبيقات، ولو أنت على بيانات الموبايل هيسألك قبل ما ينزّل.</li>
@@ -108,7 +108,7 @@ footer{padding:36px 0 40px;color:var(--sub);font-size:13px;text-align:center}
 <section id="browse">
   <h2>تصفّح التطبيقات</h2>
   <div class="card">
-    <p class="st" id="cstat">ده كتالوج المصادر الإضافية اللي عدّت الفحص الآلي (ترخيص مفتوح + APK حقيقي + بصمة). تطبيقات F-Droid موجودة داخل تطبيق كنز نفسه. التطبيقات مش بتتنزّل غير لما تضغط الزرار.</p>
+    <p class="st" id="cstat">ده كتالوج كنز كامل: كل التطبيقات اللي بتظهر جوه تطبيق كنز (المصادر الإضافية المفحوصة آليًا + تطبيقات F-Droid المدمجة في التطبيق نفسه)، بنفس العدد. التطبيقات مش بتتنزّل غير لما تضغط الزرار.</p>
     <button class="btn p" id="load">تحميل التطبيقات <small id="lsz"></small></button>
     <div id="browser" hidden>
       <div class="tools"><input type="search" id="q" placeholder="ابحث بالاسم أو الوصف أو المطوّر…"></div>
@@ -140,11 +140,15 @@ fetch("app.json").then(function(r){return r.json()}).then(function(a){
   $("dlsize").textContent="الحجم: "+mb(a.size);
   $("dlhash").textContent=a.sha256;
   $("dlbtn").href=a.file||"kanz.apk";
+  var s1=$("apsz"),s2=$("apsz2");if(s1)s1.textContent=mb(a.size);if(s2)s2.textContent=mb(a.size);
 }).catch(function(){$("dlver").textContent="الإصدار: غير متاح";$("dlhash").textContent="app.json مش موجود"});
 
-// catalog size on button (tiny meta.json)
-var meta=null;
-fetch("meta.json").then(function(r){return r.json()}).then(function(x){meta=x;$("lsz").textContent="("+mb(x.full_bytes)+" • "+x.count+" تطبيق)"}).catch(function(){});
+// size + total count on the button (tiny meta.json + fdmeta.json)
+var meta=null,fdm=null;
+function paintSize(){var b=$("lsz");if(!b)return;var n=meta?meta.count:0,by=meta?meta.full_bytes:0;
+  if(fdm){n=fdm.total||n;by=fdm.total_bytes||by}if(!n)return;b.textContent="("+mb(by)+" • "+n+" تطبيق)"}
+fetch("meta.json").then(function(r){return r.json()}).then(function(x){meta=x;paintSize()}).catch(function(){});
+fetch("fdmeta.json").then(function(r){return r.ok?r.json():null}).then(function(x){fdm=x;paintSize()}).catch(function(){});
 
 var apps=[],cat="",qv="";
 function unzip(buf){
@@ -155,10 +159,24 @@ function unzip(buf){
 }
 $("load").onclick=function(){
   var b=$("load"); b.disabled=true; b.textContent="جاري التحميل…";
-  fetch("catalog.json.gz",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("التطبيقات لسه مش منشورة (HTTP "+r.status+")");return r.arrayBuffer()})
-  .then(unzip).then(function(t){var d=JSON.parse(t);apps=d.apps.filter(function(a){return !a.dup&&!a.arch});
-    b.hidden=true;$("browser").hidden=false;$("cstat").textContent="آخر تحديث: "+(d.gen||"").slice(0,10)+" • رقم الإصدار: "+d.rev;initUI();})
-  .catch(function(e){b.disabled=false;b.textContent="إعادة المحاولة";$("cstat").textContent="⚠ "+e.message});
+  var p1=fetch("catalog.json.gz",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("التطبيقات لسه مش منشورة (HTTP "+r.status+")");return r.arrayBuffer()})
+    .then(unzip).then(function(t){return JSON.parse(t)});
+  var p2=fetch("fd.json.gz",{cache:"no-cache"}).then(function(r){return r.ok?r.arrayBuffer().then(unzip).then(function(t){return JSON.parse(t)}):{apps:[]}})
+    .catch(function(){return {apps:[]}});
+  Promise.all([p1,p2]).then(function(res){
+    var d=res[0],f=res[1]||{};
+    var live=d.apps.filter(function(a){return !a.dup&&!a.arch});
+    var seen={};live.forEach(function(a){seen[a.id]=1});
+    // apps the Kanz app ships inside its own APK (F-Droid etc.), published as fd.json.gz
+    var fda=(f.apps||[]).filter(function(x){return !seen[x[0]]}).map(function(x){
+      return {id:x[0],n:x[1],d:x[2],c:x[3],l:x[4],s:0,ic:0,icu:x[10]||"",u:x[12]||"",add:x[6],fd:1,
+              v:[[x[5],x[6],x[11]||"",x[7],x[8],x[9],"api",0,0,0]]};
+    });
+    apps=live.concat(fda);
+    b.hidden=true;$("browser").hidden=false;
+    $("cstat").textContent="آخر تحديث: "+(d.gen||"").slice(0,10)+" • رقم الإصدار: "+d.rev+" • "+apps.length+" تطبيق ("+live.length+" من المصادر الإضافية + "+fda.length+" مدمجة في التطبيق)";
+    initUI();
+  }).catch(function(e){b.disabled=false;b.textContent="إعادة المحاولة";$("cstat").textContent="⚠ "+e.message});
 };
 if(location.hash==="#all")setTimeout(function(){$("load").click()},0);
 function initUI(){
@@ -218,13 +236,16 @@ function doShare(u,t,el){
 }
 function render(){
   var l=apps.filter(function(a){return (!cat||a.c===cat)&&(!qv||(a.n+" "+a.d).toLowerCase().indexOf(qv)>=0)});
-  l.sort(function(x,y){return y.s-x.s});
+  l.sort(function(x,y){if(!!x.fd!==!!y.fd)return (x.fd?1:0)-(y.fd?1:0);if(!x.fd)return (y.s||0)-(x.s||0);
+    var a=(x.n||"").toLowerCase(),b=(y.n||"").toLowerCase();return a<b?-1:a>b?1:0});
   $("count").textContent=l.length+" تطبيق"+(l.length>100?" (بيعرض أول 100)":"");
   var h="";
   l.slice(0,100).forEach(function(a,i){
     var v=a.v[0]||[];
     var pg="a/"+slugOf(a.id)+"/";
-    h+='<details class="app" data-i="'+apps.indexOf(a)+'"><summary><div class="ic" data-l="'+esc((a.n||"?").charAt(0).toUpperCase())+'">'+(a.ic?'<img loading="lazy" alt="" src="icons/'+a.id.replace(/[^A-Za-z0-9._-]/g,"_")+'.webp" onerror="this.parentNode.textContent=this.parentNode.getAttribute(\'data-l\')">':esc((a.n||"?").charAt(0).toUpperCase()))+'</div><div class="meta"><b>'+esc(a.n)+'</b><small>★ '+a.s+' • '+esc(a.l)+' • '+a.v.length+' نسخة'+(v[0]?' • '+esc(v[0]):'')+'</small></div><span class="tag">'+esc(a.c)+'</span><div class="acts"><button class="sm" type="button" data-a="copy" data-u="'+pg+'">نسخ</button><a class="sm" data-a="open" href="'+pg+'">عرض الصفحة</a><button class="sm" type="button" data-a="share" data-u="'+pg+'" data-t="'+esc(a.n)+'">مشاركة</button></div></summary><div class="body"></div></details>';
+    var isrc=a.icu?esc(a.icu):(a.ic?'icons/'+a.id.replace(/[^A-Za-z0-9._-]/g,"_")+'.webp':"");
+    var sm=(a.fd?"":"★ "+a.s+" • ")+esc(a.l)+(a.fd?(" • "+mb(v[3])):(" • "+a.v.length+" نسخة"))+(v[0]?" • "+esc(v[0]):"");
+    h+='<details class="app" data-i="'+apps.indexOf(a)+'"><summary><div class="ic" data-l="'+esc((a.n||"?").charAt(0).toUpperCase())+'">'+(isrc?'<img loading="lazy" alt="" src="'+isrc+'" onerror="this.parentNode.textContent=this.parentNode.getAttribute(\'data-l\')">':esc((a.n||"?").charAt(0).toUpperCase()))+'</div><div class="meta"><b>'+esc(a.n)+'</b><small>'+sm+'</small></div><span class="tag">'+esc(a.c)+'</span><div class="acts"><button class="sm" type="button" data-a="copy" data-u="'+pg+'">نسخ</button><a class="sm" data-a="open" href="'+pg+'">عرض الصفحة</a><button class="sm" type="button" data-a="share" data-u="'+pg+'" data-t="'+esc(a.n)+'">مشاركة</button></div></summary><div class="body"></div></details>';
   });
   $("list").innerHTML=h;
 }
