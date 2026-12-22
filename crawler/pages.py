@@ -98,7 +98,7 @@ def live_items(apps, icon_file, out):
         letter = next((ch for ch in nm if ch.isalnum()), "?")
         yield {"id": a["id"], "name": nm, "letter": letter, "desc": (a.get("d") or "").strip(), "ver": v[0], "size": v[3], "sha": v[4],
                "url": v[5], "lic": a.get("l") or "", "icon": ic, "src": a.get("u") or SITE, "date": (v[1] or "")[:10], "self": a["id"] == SELF_ID,
-               "cat": a.get("c") or "", "live": True, "vers": a.get("v") or [], "stars": a.get("s", 0)}
+               "cat": a.get("c") or "", "cats": [a.get("c")] if a.get("c") else [], "live": True, "vers": a.get("v") or [], "stars": a.get("s", 0)}
 
 def baked_items(out):
     f = os.path.join(HERE, "baked.tsv")
@@ -120,10 +120,16 @@ def baked_items(out):
         ic = (base + icon.lstrip("/")) if icon else ((SITE + "icons/" + os.path.basename(local)) if os.path.exists(local) else (SITE + "icon.png"))
         try: d = datetime.datetime.utcfromtimestamp(int(upd)).strftime("%Y-%m-%d")
         except Exception: d = ""
-        try: ci = int(cat); cn = cats[ci] if 0 <= ci < len(cats) else ""
-        except Exception: cn = ""
+        # a bundled app can sit in more than one section (the app reads every index in the column);
+        # keep them all so the site shows it in the same sections as the app, not only the first
+        cns = []
+        for _part in cat.split(","):
+            try: ci = int(_part.strip())
+            except Exception: continue
+            if 0 <= ci < len(cats) and cats[ci] not in cns: cns.append(cats[ci])
+        cn = cns[0] if cns else ""
         yield {"id": pk, "name": name, "letter": next((ch for ch in name if ch.isalnum()), "?"), "desc": (desc or sm).strip(), "ver": vn, "size": size, "sha": sha, "url": base + apk, "lic": lic, "icon": ic,
-               "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SITE, "date": d, "self": False, "cat": cn, "live": False, "vers": []}
+               "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SITE, "date": d, "self": False, "cat": cn, "cats": cns, "live": False, "vers": []}
 
 def fd_feed(items, out):
     """Publish the baked (F-Droid-style) apps the app carries inside its APK, so the site's browse
@@ -137,7 +143,7 @@ def fd_feed(items, out):
         except Exception: size = 0
         rows.append([n["id"], n["name"], (n.get("desc") or "")[:140], n.get("cat") or "", n.get("lic") or "",
                      n.get("ver") or "", (n.get("date") or "")[:10], size, n.get("sha") or "",
-                     n.get("url") or "", n.get("icon") or "", f, n.get("src") or ""])
+                     n.get("url") or "", n.get("icon") or "", f, n.get("src") or "", n.get("cats") or []])
     payload = json.dumps({"fmt": 1, "count": len(rows), "apps": rows}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     gz = gzip.compress(payload, 9, mtime=0)
     w = _write_bytes(os.path.join(out, "fd.json.gz"), gz)

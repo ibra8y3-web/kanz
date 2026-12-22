@@ -170,7 +170,7 @@ $("load").onclick=function(){
     var seen={};live.forEach(function(a){seen[a.id]=1});
     // apps the Kanz app ships inside its own APK (F-Droid etc.), published as fd.json.gz
     var fda=(f.apps||[]).filter(function(x){return !seen[x[0]]}).map(function(x){
-      return {id:x[0],n:x[1],d:x[2],c:x[3],l:x[4],s:0,ic:0,icu:x[10]||"",u:x[12]||"",add:x[6],fd:1,
+      return {id:x[0],n:x[1],d:x[2],c:x[3],cs:(x[13]&&x[13].length)?x[13]:null,l:x[4],s:0,ic:0,icu:x[10]||"",u:x[12]||"",add:x[6],fd:1,
               v:[[x[5],x[6],x[11]||"",x[7],x[8],x[9],"api",0,0,0]]};
     });
     apps=live.concat(fda);
@@ -180,8 +180,10 @@ $("load").onclick=function(){
   }).catch(function(e){b.disabled=false;b.textContent="إعادة المحاولة";$("cstat").textContent="⚠ "+e.message});
 };
 if(location.hash==="#all")setTimeout(function(){$("load").click()},0);
+// a bundled app can belong to several sections, exactly as the app shows it
+function catsOf(a){return (a.cs&&a.cs.length)?a.cs:(a.c?[a.c]:[])}
 function initUI(){
-  var cs={};apps.forEach(function(a){cs[a.c]=(cs[a.c]||0)+1});
+  var cs={};apps.forEach(function(a){catsOf(a).forEach(function(c){if(c)cs[c]=(cs[c]||0)+1})});
   var names=Object.keys(cs).sort(function(x,y){return cs[y]-cs[x]});
   var h='<button class="chip on" data-c="">الكل ('+apps.length+')</button>';
   names.forEach(function(n){h+='<button class="chip" data-c="'+esc(n)+'">'+esc(n)+' ('+cs[n]+')</button>'});
@@ -236,7 +238,7 @@ function doShare(u,t,el){
   cpText(u,function(){flash(el,"\u062a\u0645 \u0627\u0644\u0646\u0633\u062e")});
 }
 function render(){
-  var l=apps.filter(function(a){return (!cat||a.c===cat)&&(!qv||(a.n+" "+a.d).toLowerCase().indexOf(qv)>=0)});
+  var l=apps.filter(function(a){return (!cat||catsOf(a).indexOf(cat)>=0)&&(!qv||(a.n+" "+a.d).toLowerCase().indexOf(qv)>=0)});
   l.sort(function(x,y){if(!!x.fd!==!!y.fd)return (x.fd?1:0)-(y.fd?1:0);if(!x.fd)return (y.s||0)-(x.s||0);
     var a=(x.n||"").toLowerCase(),b=(y.n||"").toLowerCase();return a<b?-1:a>b?1:0});
   $("count").textContent=l.length+" تطبيق"+(l.length>100?" (بيعرض أول 100)":"");
@@ -254,7 +256,7 @@ $("list").addEventListener("toggle",function(e){
   var d=e.target;if(!d.open||d.getAttribute("data-done"))return;d.setAttribute("data-done","1");
   var a=apps[+d.getAttribute("data-i")];var h="";
   if(a.d)h+="<p>"+esc(a.d)+"</p>";
-  h+='<p class="st">القسم: '+esc(a.c)+' • أُضيف: '+esc(a.add)+'</p>';
+  h+='<p class="st">القسم: '+esc(catsOf(a).join(" • "))+' • أُضيف: '+esc(a.add)+'</p>';
   if(a.md)h+='<p class="st">ℹ فيه مشروع بنفس الاسم: '+esc(a.md)+'</p>';
   h+='<p><a class="sm" target="_blank" rel="noopener" href="'+esc(safeUrl(a.u))+'">🌐 المصدر</a></p>';
   a.v.forEach(function(v,i){
