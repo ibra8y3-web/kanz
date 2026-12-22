@@ -239,14 +239,14 @@ def render(n):
             '<div><h1>%s</h1>%s</div></div><p class="s">%s</p>%s'
             '<div class="g" style="margin-top:14px"><div><b><bdi dir="ltr">%s</bdi></b>الإصدار</div><div><b><bdi dir="ltr">%s</bdi></b>الحجم</div><div><b><bdi dir="ltr">%s</bdi></b>الرخصة</div></div>'
             '<a class="b o" href="kanz://app?id=%s">افتح في كنز<br><small dir="ltr">Open in Kanz</small></a>'
-            '<a class="b p" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>'
+            '<a class="b p" data-kanz-app="%s" href="%s" rel="nofollow">تحميل APK (<bdi dir="ltr">%s</bdi>)<br><small dir="ltr">Download APK</small></a>'
             '<button class="b sh" type="button" id="shb" data-u="%s" data-t="%s"><span id="shl">مشاركة الصفحة</span><br><small dir="ltr">Share page</small></button>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
             '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s'
-            '<script defer src="../../nayr-share.js"></script></body></html>') % (
+            '<script defer src="../../nayr-share.js"></script><script defer src="../../counter.js"></script></body></html>') % (
         e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
         e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
-        e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS)
+        e(n["id"]), e(n["url"]), e(_mb(n["size"])), e(url), e(title), sha, note, shotbox, devbox, qr_svg(url), e(n["src"]), SHARE_JS)
 
 def _write(path, text):
     try:

@@ -269,7 +269,7 @@ $("list").addEventListener("toggle",function(e){
   if(a.md)h+='<p class="st">ℹ فيه مشروع بنفس الاسم: '+esc(a.md)+'</p>';
   h+='<p><a class="sm" target="_blank" rel="noopener" href="'+esc(safeUrl(a.u))+'">🌐 المصدر</a></p>';
   a.v.forEach(function(v,i){
-    h+='<div class="ver"><div class="t"><span>'+esc(v[0])+(i===0?" (الأحدث)":"")+'</span><span>'+esc(v[1])+(v[3]?" • "+mb(v[3]):"")+'</span></div><div class="f">'+esc(v[2])+'</div><div class="hash">'+esc(v[4])+'</div><div class="b"><a class="sm" rel="noopener" href="'+esc(safeUrl(v[5]))+'">⬇ تحميل</a><button class="sm" data-h="'+esc(v[4])+'">نسخ البصمة</button>'+(v[7]?'<span class="tag">تجريبية</span>':'')+(v[8]?'<span class="tag">اتشالت من المصدر</span>':'')+(v[9]?'<span class="tag">اتعدّلت بعد النشر</span>':'')+'<span class="tag">'+(v[6]==="api"?"بصمة من المصدر":"بصمة محسوبة")+'</span></div></div>';
+    h+='<div class="ver"><div class="t"><span>'+esc(v[0])+(i===0?" (الأحدث)":"")+'</span><span>'+esc(v[1])+(v[3]?" • "+mb(v[3]):"")+'</span></div><div class="f">'+esc(v[2])+'</div><div class="hash">'+esc(v[4])+'</div><div class="b"><a class="sm" rel="noopener" data-kanz-app="'+esc(a.id)+'" href="'+esc(safeUrl(v[5]))+'">⬇ تحميل</a><button class="sm" data-h="'+esc(v[4])+'">نسخ البصمة</button>'+(v[7]?'<span class="tag">تجريبية</span>':'')+(v[8]?'<span class="tag">اتشالت من المصدر</span>':'')+(v[9]?'<span class="tag">اتعدّلت بعد النشر</span>':'')+'<span class="tag">'+(v[6]==="api"?"بصمة من المصدر":"بصمة محسوبة")+'</span></div></div>';
   });
   h+='<div class="note">غير مُراجَع يدويًا. مفحوص آليًا (ترخيص + بصمة) بس. ثبّت لو بتثق في المطوّر. الأفضل تثبّته من داخل تطبيق كنز عشان التحقق من البصمة.</div>';
   d.querySelector(".body").innerHTML=h;
@@ -288,5 +288,6 @@ $("list").addEventListener("click",function(e){
 });
 })();
 </script>
+<script src="counter.js" defer></script>
 </body>
 </html>
