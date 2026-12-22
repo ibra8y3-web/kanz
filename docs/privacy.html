@@ -18,7 +18,7 @@
   .meta{color:var(--muted);font-size:14px}
   hr{border:0;border-top:1px solid var(--line);margin:36px 0}
   a{color:var(--purple)}
-  .en{direction:ltr;text-align:left}
+  .en,.pr-fr{direction:ltr;text-align:left}
   code{background:#f0eefc;padding:1px 5px;border-radius:5px;font-size:14px}
 </style>
 </head>
@@ -29,6 +29,7 @@
     <strong>كنز · Kanz</strong>
   </header>
 
+  <div class="pr-ar" lang="ar" data-noi18n="1">
   <h1>سياسة الخصوصية</h1>
   <p class="meta">آخر تحديث: 18 ديسمبر 2026</p>
 
@@ -68,10 +69,11 @@
   <h2>التواصل</h2>
   <p>لأي سؤال عن الخصوصية، استخدم متتبّع المشاكل في المشروع:
   <a href="https://github.com/ibra8y3-web/kanz-app/issues" rel="noopener">github.com/ibra8y3-web/kanz-app/issues</a></p>
+  </div>
 
   <hr>
 
-  <div class="en" lang="en">
+  <div class="en pr-en" lang="en">
     <h1>Privacy policy</h1>
     <p class="meta">Last updated: 18 December 2026</p>
 
@@ -111,6 +113,47 @@
     <h2>Contact</h2>
     <p>For any privacy question, use the project's issue tracker:
     <a href="https://github.com/ibra8y3-web/kanz-app/issues" rel="noopener">github.com/ibra8y3-web/kanz-app/issues</a></p>
+  <div class="pr-fr" lang="fr">
+    <h1>Politique de confidentialité</h1>
+    <p class="meta">Dernière mise à jour : 18 décembre 2026</p>
+
+    <p>Kanz ne collecte aucune donnée personnelle. Il n'y a ni compte ni connexion dans l'application.</p>
+    <p>L'application ne contient ni SDK publicitaire, ni outil d'analyse, ni remontée de plantages, ni traceur tiers.</p>
+
+    <h2>Ce qui reste sur votre téléphone</h2>
+    <ul>
+      <li>La copie du catalogue enregistrée sur l'appareil.</li>
+      <li>La liste de vos téléchargements et de vos installations.</li>
+      <li>Les favoris et les réglages.</li>
+    </ul>
+    <p>Ces données restent sur votre téléphone, et supprimer l'application les supprime.</p>
+
+    <h2>Les requêtes de l'application, et pourquoi</h2>
+    <ul>
+      <li>Le site du catalogue (<code>ibra8y3-web.github.io/kanz</code> et <code>kanz-store.pages.dev</code>) pour télécharger le catalogue et les pages des applications.</li>
+      <li>L'hôte source de l'application que vous choisissez (GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid) pour récupérer cet APK et ses icônes.</li>
+      <li>Le partage à proximité utilise uniquement votre réseau local ; il ne passe pas par Internet.</li>
+    </ul>
+    <p>Aucune de ces requêtes ne porte d'identifiant de compte. Comme toute requête web, elles contiennent votre adresse IP, et la politique de confidentialité de chaque hôte couvre ses journaux, par exemple celle de GitHub.</p>
+
+    <h2>Les autorisations et leur raison d'être</h2>
+    <ul>
+      <li>Accès au réseau : pour charger le catalogue et télécharger les applications.</li>
+      <li>Lister les applications installées : pour indiquer quelles applications du catalogue vous avez déjà.</li>
+      <li>Installer des paquets : pour installer une application que vous choisissez.</li>
+      <li>Désinstaller : pour en retirer une de la liste des téléchargements.</li>
+      <li>Notifications : l'état des téléchargements et des mises à jour.</li>
+      <li>Exécution au démarrage : pour reprendre la synchronisation planifiée du catalogue.</li>
+      <li>Ignorer l'optimisation de la batterie (facultatif) : pour qu'une synchronisation puisse se terminer en arrière-plan.</li>
+    </ul>
+
+    <h2>Ni vente, ni partage</h2>
+    <p>Aucune donnée n'est vendue, partagée ni envoyée au développeur.</p>
+
+    <h2>Contact</h2>
+    <p>Pour toute question sur la confidentialité, utilisez le suivi de tickets du projet :
+    <a href="https://github.com/ibra8y3-web/kanz-app/issues" rel="noopener">github.com/ibra8y3-web/kanz-app/issues</a></p>
+  </div>
   </div>
 </div>
 <script src="i18n.js"></script></body>

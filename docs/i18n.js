@@ -617,6 +617,14 @@ var DICT = {
 "to read the app link.",
 "pour lire le lien de l'application."
 ],
+"سياسة الخصوصية | Privacy policy — كنز Kanz": [
+"Privacy policy | Kanz",
+"Politique de confidentialité | Kanz"
+],
+"كنز · Kanz": [
+"Kanz",
+"Kanz"
+],
 "وupdated.": [
 "and updated.",
 "et updated."
@@ -829,7 +837,10 @@ var CSS = ".kanz-lang{display:inline-flex;align-items:center;gap:2px;margin-inli
   "html[data-kanz-lang='en'] .b small,html[data-kanz-lang='fr'] .b small{display:none}" +
   "html[data-kanz-lang='en'] .n>span[dir='ltr'],html[data-kanz-lang='fr'] .n>span[dir='ltr'],html[data-kanz-lang='en'] .s>span[dir='ltr'],html[data-kanz-lang='fr'] .s>span[dir='ltr']{display:none}" +
   "html[data-kanz-lang='en'] .card.en,html[data-kanz-lang='fr'] .card.en{display:none}" +
-  "html[data-kanz-lang='en'] #kanz-counter,html[data-kanz-lang='fr'] #kanz-counter{direction:ltr}";
+  "html[data-kanz-lang='en'] #kanz-counter,html[data-kanz-lang='fr'] #kanz-counter{direction:ltr}" +
+  "html[data-kanz-lang='en'] .pr-ar,html[data-kanz-lang='fr'] .pr-ar{display:none}" +
+  "html[data-kanz-lang='ar'] .pr-fr,html[data-kanz-lang='en'] .pr-fr{display:none}" +
+  "html[data-kanz-lang='fr'] .pr-en{display:none}";
 
 function injectCss() {
   if (document.getElementById("kanz-i18n-css")) return;
