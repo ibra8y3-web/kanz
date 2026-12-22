@@ -680,6 +680,8 @@ window.KANZ_T = function (s) { if (LANG === "ar") return s; var t = tr(s); retur
 window.KANZ_LANG = function () { return LANG; };
 
 var OM = new WeakMap(), LW = new WeakMap(), OA = new WeakMap();
+var TRM = new WeakMap();          /* text node -> machine translation for the current language */
+var AR = /[\u0600-\u06FF]/;
 var busy = false;
 
 function doText(n) {
@@ -691,7 +693,11 @@ function doText(n) {
   var core = m[2];
   if (!core) return;
   var out = core;
-  if (LANG !== "ar") { var t = tr(core); if (t != null) out = t; }
+  if (LANG !== "ar") {
+    var t = tr(core);
+    if (t != null) out = t;
+    else if (TRM.has(n) && AR.test(core)) out = TRM.get(n);
+  }
   var val = m[1] + out + m[3];
   if (val !== cur) n.nodeValue = val;
   LW.set(n, val);
@@ -846,14 +852,92 @@ function apply() {
     appMeta();
   } finally { busy = false; }
   mark();
+  sweepSoon();
 }
 
 function setLang(code) {
   if (code !== "ar" && code !== "en" && code !== "fr") return;
   LANG = code;
+  TRM = new WeakMap();          /* translations belong to the language they were made for */
+  trLoaded = false;
   try { localStorage.setItem(LS_KEY, code); } catch (e) {}
   apply();
   try { document.dispatchEvent(new CustomEvent("kanz:lang", {detail: code})); } catch (e) {}
+}
+
+
+/* ---------- catalog text (app descriptions, names, categories) ----------
+   Anything still in Arabic after the built-in dictionary is sent to the counter Worker's
+   /tr endpoint, which translates it once and keeps it in KV. The result is cached here in
+   localStorage too, so a second visit shows it immediately. On any failure the original
+   text stays: nothing is hidden and the page never breaks. */
+var TR_BASE = window.KANZ_COUNTER_BASE || 'https://kanz-counter.ly5301679.workers.dev';
+var trCache = {}, trLoaded = false, sweepTimer = null, sweeping = false;
+
+function trLoad() {
+  if (trLoaded) return;
+  trLoaded = true;
+  try { trCache = JSON.parse(localStorage.getItem("kanz_tr_" + LANG) || "{}") || {}; } catch (e) { trCache = {}; }
+}
+function trSave() {
+  try { localStorage.setItem("kanz_tr_" + LANG, JSON.stringify(trCache)); } catch (e) {}
+}
+function applyHit(it, text) {
+  TRM.set(it.n, text);
+  var v = it.lead + text + it.trail;
+  if (it.n.nodeValue !== v) it.n.nodeValue = v;
+  LW.set(it.n, v);
+}
+
+function sweep() {
+  if (LANG === "ar" || !document.body || sweeping) return;
+  sweeping = true;
+  try {
+    trLoad();
+    var nodes = [], seen = {}, queue = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (!p || p.nodeType !== 1) continue;
+      var tg = p.tagName;
+      if (tg === "SCRIPT" || tg === "STYLE" || tg === "CODE" || tg === "PRE" || tg === "TEXTAREA") continue;
+      if (p.closest && p.closest("[data-noi18n]")) continue;
+      var cur = n.nodeValue || "";
+      var m = cur.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      var core = m[2];
+      if (!core || !AR.test(core)) continue;
+      nodes.push({n: n, lead: m[1], trail: m[3], core: core});
+      if (!seen[core]) { seen[core] = 1; if (core.length <= 1200) queue.push(core); }
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var hit = trCache[nodes[i].core];
+      if (hit) applyHit(nodes[i], hit);
+    }
+    if (!queue.length) return;
+    var batch = queue.slice(0, 40);
+    fetch(TR_BASE + "/tr", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({l: LANG, s: batch})})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok || !j.t) return;
+        var got = false;
+        for (var k = 0; k < batch.length; k++) {
+          var t = j.t[k];
+          if (t && t !== batch[k] && !AR.test(t)) { trCache[batch[k]] = t; got = true; }
+        }
+        if (!got) return;
+        trSave();
+        for (var i2 = 0; i2 < nodes.length; i2++) {
+          var h = trCache[nodes[i2].core];
+          if (h) applyHit(nodes[i2], h);
+        }
+      })
+      .catch(function () {});
+  } finally { sweeping = false; }
+}
+
+function sweepSoon() {
+  if (LANG === "ar") return;
+  clearTimeout(sweepTimer);
+  sweepTimer = setTimeout(sweep, 350);
 }
 
 function boot() {
@@ -867,7 +951,7 @@ function boot() {
       try {
         for (var i = 0; i < muts.length; i++) {
           var m = muts[i];
-          if (m.type === "characterData") { doText(m.target); }
+          if (m.type === "characterData") { doText(m.target); sweepSoon(); }
           else if (m.type === "childList") {
             for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
           }
