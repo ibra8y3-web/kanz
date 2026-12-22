@@ -1187,6 +1187,21 @@ def publish(S, changed):
     meta = {"fmt": 1, "rev": rev, "gen": full["gen"], "count": len(apps),
             "full_bytes": os.path.getsize(os.path.join(OUT, "catalog.json.gz")), "delta_bytes": os.path.getsize(os.path.join(OUT, "delta.json.gz")),
             "delta_base": base, "versions": sum(len(x["v"]) for x in apps)}
+    # the browse total the site shows next to its download button, counted here so it always
+    # belongs to the catalog written in this same file (a second totals file could lag a cycle)
+    try:
+        import pages as _pg
+        _li = list(_pg.live_items(apps, icon_file, OUT))
+        _lids = {i["id"] for i in _li}
+        _bf = os.path.join(ROOT, "crawler", "baked.tsv")
+        _baked = 0
+        if os.path.exists(_bf):
+            for _ln in open(_bf, encoding="utf-8"):
+                _p = _ln.split("\t")
+                if len(_p) >= 13 and _p[0] not in _lids: _baked += 1
+        meta["live"] = len(_li); meta["baked"] = _baked; meta["total"] = len(_li) + _baked
+    except Exception as _e:
+        log("meta totals skipped:", repr(_e)[:120])
     json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
     return meta
 

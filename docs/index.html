@@ -145,8 +145,10 @@ fetch("app.json").then(function(r){return r.json()}).then(function(a){
 
 // size + total count on the button (tiny meta.json + fdmeta.json)
 var meta=null,fdm=null;
-function paintSize(){var b=$("lsz");if(!b)return;var by=meta?meta.full_bytes:0,n=0;
-  if(fdm&&meta&&fdm.rev===meta.rev){n=fdm.total||0;by=fdm.total_bytes||by}
+function paintSize(){var b=$("lsz");if(!b)return;
+  var by=(meta&&meta.full_bytes?meta.full_bytes:0)+(fdm&&fdm.bytes?fdm.bytes:0),n=0;
+  if(meta&&meta.total)n=meta.total;
+  else if(fdm&&meta&&fdm.rev===meta.rev)n=fdm.total||0;
   if(!by)return;b.textContent="("+mb(by)+(n?" • "+n+" تطبيق":"")+")"}
 fetch("meta.json").then(function(r){return r.json()}).then(function(x){meta=x;paintSize()}).catch(function(){});
 fetch("fdmeta.json").then(function(r){return r.ok?r.json():null}).then(function(x){fdm=x;paintSize()}).catch(function(){});
