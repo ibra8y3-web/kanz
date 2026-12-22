@@ -50,7 +50,7 @@
   function ping() {
     var c = cid();
     if (!c) return;
-    get('/ping?cid=' + encodeURIComponent(c), 2500).catch(function () {});
+    get('/ping?cid=' + encodeURIComponent(c), 2500).then(function () { setTimeout(refresh, 800); }).catch(function () {});
   }
 
   function countDownload(kind, id) {
