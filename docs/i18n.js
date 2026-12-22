@@ -630,8 +630,8 @@ var DICT = {
 "Toutes les données de la boutique sont publiées en JSON statique, en lecture seule,"
 ],
 "من غير مفتاح ولا تسجيل": [
-"with no key and no sign-up.",
-"sans clé ni inscription."
+"with no key and no sign-up",
+"sans clé ni inscription"
 ],
 ". أي برنامج يقدر يسحبها ويدمجها. الملفات بتتحدّث مع كل تشغيل للمحرك (حوالي كل 30 دقيقة). مفيش حد رسمي للاستخدام، بس اطلب بحساب (cache) وما تعملش طلبات كتير ورا بعض: الاستضافة على GitHub Pages.": [
 ". Any program can pull it and integrate it. Files refresh on every crawler run (about every 30 minutes). There is no official rate limit, but cache responses and don't fire many requests back to back: it is hosted on GitHub Pages.",
