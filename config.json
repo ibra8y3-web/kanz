@@ -105,6 +105,7 @@
  "sweep_minutes": 6,
  "sweep_pages_per_slice": 10,
  "host_delay_seconds": 2.5,
+ "github_delay_seconds": 0.5,
  "gitlab_pages_per_run": 3,
  "codeberg_pages_per_run": 3,
  "apk_icons_per_run": 100,

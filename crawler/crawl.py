@@ -35,6 +35,9 @@ def http(url, etag=None, host="github", accept=None):
         if TOKEN: h["Authorization"] = "Bearer " + TOKEN
     if etag: h["If-None-Match"] = etag
     for attempt in range(3):
+        # be gentle: a small pause between calls, so a full cycle never looks like a burst
+        if host == "github":
+            time.sleep(float(CFG.get("github_delay_seconds", 0.5)))
         stats["requests"] += 1
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=60)
@@ -45,15 +48,27 @@ def http(url, etag=None, host="github", accept=None):
             hd = dict(e.headers)
             if e.code == 304: return 304, hd, None
             if e.code in (403, 429):
+                # honour the limit instead of hammering it: wait for the window to reset when
+                # there is room left in this cycle, otherwise end the cycle cleanly. The state
+                # is saved, so the next cycle carries on exactly where this one stopped.
                 rem = hd.get("X-RateLimit-Remaining")
                 ra = hd.get("Retry-After")
+                wait = None
                 if rem == "0":
-                    reset = int(hd.get("X-RateLimit-Reset", "0")) - int(time.time())
-                    if 0 < reset < 90 and host == "github": time.sleep(reset + 2); continue
-                    raise Stop("github rate limit")
-                if ra and int(ra) < 90: time.sleep(int(ra) + 1); continue
-                if e.code == 429: raise Stop("rate limited by " + host)
-                return e.code, hd, None
+                    try: reset = int(hd.get("X-RateLimit-Reset", "0")) - int(time.time())
+                    except Exception: reset = None
+                    if reset and reset > 0: wait = reset + 5
+                elif ra:
+                    try: wait = int(ra) + 2
+                    except Exception: wait = None
+                if wait is None: wait = 60      # no header to read: back off a minute, never retry at once
+                left = CFG["max_runtime_minutes"] * 60 - (time.time() - START)
+                if wait and 0 < wait <= 900 and wait < left - 300:
+                    stats["rate_limit_waits"] = stats.get("rate_limit_waits", 0) + 1
+                    print("rate limit on %s: waiting %ss, %.0f min left in the cycle" % (host, wait, left / 60), flush=True)
+                    time.sleep(wait)
+                    continue
+                raise Stop("rate limited by " + host + " (wait %s, left %.0f min)" % (wait, left / 60))
             if e.code >= 500: time.sleep(3 * (attempt + 1)); continue
             return e.code, hd, None
         except Exception as ex:
