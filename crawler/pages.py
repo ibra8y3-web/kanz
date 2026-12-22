@@ -154,6 +154,14 @@ def fd_feed(items, out):
         full = int(m.get("full_bytes") or 0); rev = int(m.get("rev") or 0)
     except Exception:
         pass
+    # never replace newer totals with older ones: a workflow that rebuilt the pages from an
+    # older checkout must not push its stale fdmeta over the cycle that already published
+    try:
+        _cur = json.load(open(os.path.join(out, "fdmeta.json"), encoding="utf-8"))
+        if rev > 0 and int(_cur.get("rev") or 0) > rev:
+            return 0
+    except Exception:
+        pass
     # rev ties these totals to the catalog they were counted from: the site shows the count only while
     # its fdmeta rev matches the catalog rev it serves, so a stale file can never show a wrong number
     meta = {"count": len(rows), "bytes": len(gz), "live": live, "total": live + len(rows), "total_bytes": full + len(gz), "rev": rev}
