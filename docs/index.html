@@ -153,7 +153,7 @@ function paintSize(){var b=$("lsz");if(!b)return;
   if(meta&&meta.total)n=meta.total;
   else if(fdm&&meta&&fdm.rev===meta.rev)n=fdm.total||0;
   if(!by)return;b.textContent="("+mb(by)+(n?" • "+n+" تطبيق":"")+")"}
-var metaP=fetch("meta.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(x){meta=x;metaRev=x.rev||0;paintSize()}).catch(function(){});
+var metaP=Promise.race([fetch("meta.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(x){meta=x;metaRev=x.rev||0;paintSize()}).catch(function(){}),new Promise(function(r){setTimeout(r,2500)})]);
 fetch("fdmeta.json?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(x){fdm=x;paintSize()}).catch(function(){});
 
 var apps=[],cat="",qv="";
