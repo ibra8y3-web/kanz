@@ -44,7 +44,10 @@
   function hide() { if (bar) { bar.parentNode && bar.parentNode.removeChild(bar); bar = null; } }
 
   function refresh() {
-    get('/stats', 6000).then(paint).catch(hide);
+    // one retry: the first request to a cold worker can be slow on a fresh connection
+    get('/stats', 6000).then(paint).catch(function () {
+      setTimeout(function () { get('/stats', 6000).then(paint).catch(hide); }, 1500);
+    });
   }
 
   function ping() {

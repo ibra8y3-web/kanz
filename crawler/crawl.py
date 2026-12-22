@@ -567,11 +567,17 @@ def gh_user_repos(S, owner):
         if len(d) < 100: break
         page += 1
 
+PRIORITY_RECHECK = ("ibra8y3-web/kanz-app", "ibra8y3-web/kanz", "ibra8y3-web/kanz-catalog")
+
 def gh_recheck(S, cap=None, limit=None):
     """watch imported apps for new releases (conditional requests, 304 is free).
     limit: check at most this many, oldest-checked first, so one cycle never spends the whole
     token budget on the recheck; the next cycle continues where this one stopped."""
     apps = sorted([a for a in S["apps"].values() if a["host"] == "github"], key=lambda a: a["checked"])
+    # the store's own repos first: a release of the store must show up in its history in the next
+    # cycle, not whenever the rotation happens to reach it
+    pri = [a for a in apps if a["id"] in PRIORITY_RECHECK]
+    if pri: apps = pri + [a for a in apps if a["id"] not in PRIORITY_RECHECK]
     if limit: apps = apps[:int(limit)]
     for a in apps:
         if out_of_time() or (cap and time.time() > cap): break
