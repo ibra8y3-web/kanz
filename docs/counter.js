@@ -73,8 +73,26 @@
     }, true);
   }
 
+  function appLine() {
+    var el = document.querySelector('[data-kanz-app]');
+    if (!el) return;
+    var id = el.getAttribute('data-kanz-app');
+    if (!id) return;
+    get('/stats?app=' + encodeURIComponent(id), 6000).then(function (st) {
+      if (!st || typeof st.app !== 'number' || st.app <= 0) return;
+      if (document.getElementById('kanz-appcount')) return;
+      var d = document.createElement('div');
+      d.id = 'kanz-appcount';
+      d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'margin:10px auto 0;text-align:center;font:13px/1.7 system-ui,Tahoma,sans-serif;color:#4f46e5;';
+      d.textContent = '⬇ ' + fmt(st.app) + ' تحميل';
+      el.parentNode.insertBefore(d, el.nextSibling);
+    }).catch(function () {});
+  }
+
   function start() {
     wire();
+    appLine();
     ping();
     refresh();
     timer = setInterval(refresh, 60000);
