@@ -655,6 +655,8 @@ function tr(s) {
   if (!s) return null;
   var d = DICT[s];
   if (d) return LANG === "en" ? d[0] : d[1];
+  var cm = s.match(/^([\s\S]+) \((\d[\d,]*)\)$/);
+  if (cm && DICT[cm[1]]) return (LANG === "en" ? DICT[cm[1]][0] : DICT[cm[1]][1]) + " (" + cm[2] + ")";
   var bm = s.match(/^✓ ترخيص مفتوح \((.+?)\)( · بصمة SHA-256)?( · (?:آخر إصدار|آخر تحديث): (.+))?$/);
   if (bm) {
     var out = LANG === "en" ? "✓ Open license (" + bm[1] + ")" : "✓ Licence libre (" + bm[1] + ")";
@@ -827,6 +829,7 @@ function mark() {
   for (var i = 0; i < bs.length; i++) {
     var on = bs[i].getAttribute("data-l") === LANG;
     bs[i].className = on ? "on" : "";
+    if (bs[i].getAttribute("data-l") === "ar") bs[i].textContent = LANG === "ar" ? "عربي" : "AR";
     bs[i].setAttribute("aria-pressed", on ? "true" : "false");
   }
 }
