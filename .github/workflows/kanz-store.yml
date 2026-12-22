@@ -117,7 +117,11 @@ jobs:
           # dispatch of this workflow.
           VOLATILE = ['/meta.json', '/app.json', '/names.json', '/ai.json', '/robots.txt',
                       '/catalog.json.gz', '/delta.json.gz', '/fd.json.gz', '/fdmeta.json',
-                      '/sitemap.xml', '/index.html', '/kanz.apk']
+                      '/sitemap.xml', '/index.html', '/kanz.apk',
+                      # pages whose text can change without the catalog rev moving (site chrome,
+                      # the language layer): without these an edit to them never reaches the site
+                      '/i18n.js', '/counter.js', '/style.css', '/privacy.html',
+                      '/developers/index.html', '/a/index.html', '/l/index.html']
 
           def cf(path):
               req = urllib.request.Request(API + path, headers={'Authorization': 'Bearer ' + TOK})
