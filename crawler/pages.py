@@ -142,9 +142,15 @@ def fd_feed(items, out):
     gz = gzip.compress(payload, 9, mtime=0)
     w = _write_bytes(os.path.join(out, "fd.json.gz"), gz)
     live = len([n for n in items if n.get("live")])
-    try: full = int(json.load(open(os.path.join(out, "meta.json"), encoding="utf-8")).get("full_bytes") or 0)
-    except Exception: full = 0
-    meta = {"count": len(rows), "bytes": len(gz), "live": live, "total": live + len(rows), "total_bytes": full + len(gz)}
+    full = 0; rev = 0
+    try:
+        m = json.load(open(os.path.join(out, "meta.json"), encoding="utf-8"))
+        full = int(m.get("full_bytes") or 0); rev = int(m.get("rev") or 0)
+    except Exception:
+        pass
+    # rev ties these totals to the catalog they were counted from: the site shows the count only while
+    # its fdmeta rev matches the catalog rev it serves, so a stale file can never show a wrong number
+    meta = {"count": len(rows), "bytes": len(gz), "live": live, "total": live + len(rows), "total_bytes": full + len(gz), "rev": rev}
     w += _write(os.path.join(out, "fdmeta.json"), json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     return w
 
