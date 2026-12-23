@@ -22,9 +22,12 @@ header{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff}
 .hero{padding:22px 16px 30px}
 .hero h1{font-size:27px;line-height:1.35}
 .hero p.lead{margin-top:10px;color:#dfe3ff;font-size:15px}
-.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:18px;border-radius:16px;background:#fff;color:var(--p1);font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 8px 20px rgba(15,23,42,.18)}
+.field{display:block;margin-top:18px}
+.field input{width:100%;min-height:54px;border-radius:14px;border:0;padding:0 16px;font:inherit;font-size:16px;color:var(--ink);background:#fff;direction:ltr;text-align:left}
+.field input::placeholder{color:#8b93a7}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border-radius:16px;background:#fff;color:var(--p1);font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 8px 20px rgba(15,23,42,.18);border:0;width:100%;font-family:inherit;cursor:pointer}
 .btn:active{transform:translateY(1px)}
-.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;min-height:48px;font-size:15px;font-weight:700;border:1px solid rgba(255,255,255,.4)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;min-height:48px;font-size:15px;font-weight:700;border:1px solid rgba(255,255,255,.4);margin-top:12px}
 .hint{margin-top:10px;font-size:13px;color:#c9cfff}
 main{padding:18px 0 40px}
 .card{background:#fff;border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
@@ -42,7 +45,6 @@ ul.list.yes li::before{content:"✓";color:var(--ok)}
 ul.list.no li::before{content:"✕";color:var(--no)}
 p.s{font-size:14px;color:var(--sub)}
 p.s + p.s{margin-top:8px}
-.code{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f1f3f9;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
 .dl{display:flex;align-items:center;justify-content:center;min-height:52px;margin:12px 0 6px;border-radius:14px;background:var(--p);color:#fff;font-weight:800;font-size:16px;text-decoration:none}
 .dl:active{transform:translateY(1px)}
 .lnk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;margin-top:12px;padding:0 16px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
@@ -51,6 +53,9 @@ p.s + p.s{margin-top:8px}
 @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
 .mini{background:#fff;border-radius:14px;padding:14px;font-size:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
 .mini b{display:block;margin-bottom:4px}
+.tl{list-style:none;font-size:15px}
+.tl li{position:relative;padding-inline-start:18px;margin-bottom:8px}
+.tl li::before{content:"";position:absolute;inset-inline-start:0;top:11px;width:7px;height:7px;border-radius:50%;background:var(--p)}
 footer{border-top:1px solid var(--line);padding:18px 0 34px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--line);margin-inline-end:14px;display:inline-block;margin-bottom:6px}
 .en{direction:ltr;text-align:left}
@@ -69,7 +74,8 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
   <div class="wrap hero">
     <h1>قدّم تطبيقك إلى كنز</h1>
     <p class="lead">لو عندك تطبيق أندرويد مفتوح المصدر، ابعتلنا لينكه. بنفحصه، ولو مطابق للشروط بيظهر في المتجر ويوصله المستخدمين — مجانًا، ومن غير رسوم ولا اتفاقات.</p>
-    <a class="btn" href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">قدّم تطبيقك</a>
+    <label class="field"><input id="repo" type="text" inputmode="url" autocomplete="off" placeholder="github.com/owner/repo" aria-label="رابط المشروع"></label>
+    <button class="btn" id="go" type="button">قدّم تطبيقك</button>
     <a class="btn ghost" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل ملف إثبات الملكية</a>
     <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين.</p>
   </div>
@@ -80,8 +86,8 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
   <section class="card">
     <h2>الخطوات</h2>
     <ol class="steps">
-      <li><b>اتأكد إن المشروع مفتوح المصدر وفيه APK</b>الترخيص ظاهر في صفحة المشروع (زي MIT أو Apache-2.0 أو GPL)، والكود متاح للعامة، وفيه ملف APK جاهز للتثبيت في صفحة Releases. لو تطبيقك على F-Droid، صفحة التطبيق هناك كفاية.</li>
-      <li><b>اضغط «قدّم تطبيقك» وحط اللينك</b>لينك المشروع من GitHub أو GitLab أو Codeberg، أو صفحة التطبيق على F‑Droid. الطلب بيتسجل في طابور المراجعة، والمحرك بيفحصه في التشغيل اللي بعده.</li>
+      <li><b>اتأكد إن المشروع مطابق للشروط</b>ترخيص مفتوح ظاهر في صفحة المشروع، الكود متاح للعامة، وفيه Release متاج (tagged) ومعاه ملف APK جاهز للتثبيت. لو تطبيقك على F-Droid، صفحة التطبيق هناك كفاية.</li>
+      <li><b>حط لينك المشروع فوق واضغط «قدّم تطبيقك»</b>الطلب بيتفتح على GitHub باللينك، وتأكد فيه إنك صاحب التطبيق أو معاك تصريح، وبعدها ابعت. الطلب بيتسجل في طابور المراجعة على طول.</li>
       <li><b>لو بعتلك البوت كود، حطه في ملف الإثبات</b>هيرد عليك في نفس الطلب بكود شكله <span dir="ltr">kanz-XXXX</span>. نزّل الملف من فوق، امسح اللي جواه، سيب الكود لوحده، وارفعه في جذر المستودع باسم <span dir="ltr">KANZ-VERIFY.txt</span>.</li>
     </ol>
   </section>
@@ -89,8 +95,9 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
   <section class="card">
     <h2>إيه اللي بنقبله</h2>
     <ul class="list yes">
-      <li>ترخيص مفتوح معروف، والكود متاح للعامة.</li>
-      <li>ملف APK جاهز للتثبيت في صفحة Releases.</li>
+      <li>ترخيص مفتوح معروف (MIT، Apache-2.0، GPL…)، والكود متاح للعامة.</li>
+      <li>Release متاج (tagged) وفيه ملف APK جاهز للتثبيت.</li>
+      <li>من غير أدوات تتبع ولا إعلانات.</li>
       <li>تطبيق مجاني بالكامل، من غير اشتراك إجباري ولا نسخة مدفوعة.</li>
     </ul>
     <p class="s" style="margin-top:12px">ومش بنقبل:</p>
@@ -98,14 +105,20 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
       <li>تطبيقات مقرصنة أو معدّلة أو مأخوذة من متجر مدفوع.</li>
       <li>مستودعات خاصة أو كود مش متاح.</li>
       <li>رابط APK لوحده من غير كود مصدر.</li>
+      <li>تطبيق فيه تتبع أو إعلانات.</li>
     </ul>
   </section>
 
   <section class="card">
     <h2>بعد ما تبعت إيه بيحصل</h2>
-    <p class="s">بنفحص الترخيص، وبصمة الملف (SHA-256)، والصلاحيات الخطيرة، وأدوات التتبع، وتوقيع الـ APK.</p>
-    <p class="s">اللي يعدّي الفحص بيظهر في المتجر لوحده. التطبيقات الجديدة، أو اللي فيها ملاحظة، بتستنى مراجعة صاحب المتجر قبل ما تنزل.</p>
-    <p class="s">بعد كده كل نسخة جديدة بتنزل لوحدها — مش محتاج تبعت تاني.</p>
+    <ul class="tl">
+      <li><b>على طول:</b> الطلب بيتسجل، وبيوصلك رد على نفس الطلب.</li>
+      <li><b>خلال حوالي نص ساعة:</b> المحرك بيفحص الترخيص، وبصمة الملف (SHA-256)، والصلاحيات الخطيرة، وأدوات التتبع، وتوقيع الـ APK.</li>
+      <li><b>لو عدّى:</b> التطبيق بينزل في المتجر.</li>
+      <li><b>لو محتاج مراجعة:</b> التطبيقات الجديدة، أو اللي فيها ملاحظة، بيشوفها صاحب المتجر قبل النشر — الوقت هنا بيعتمد عليه، ومفيش مدة ثابتة.</li>
+      <li><b>لو مش مطابق:</b> بيوصلك في نفس الطلب إيه الناقص بالظبط.</li>
+      <li><b>بعد كده:</b> كل نسخة جديدة بتنزل لوحدها — مش محتاج تبعت تاني.</li>
+    </ul>
     <a class="lnk" href="https://github.com/ibra8y3-web/kanz/issues?q=is%3Aissue+label%3Asubmit-app">حالة طلبات التقديم <span class="a">افتح</span></a>
   </section>
 
@@ -114,7 +127,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <p class="s">لو قدّمت من حساب صاحب المستودع على GitHub، أو من حساب متعاون فيه، التحقق بيتم تلقائيًا — مش محتاج الملف.</p>
     <p class="s">في كل الحالات التانية (GitLab، Codeberg، أو حد قدّم بدالك)، البوت هيرد عليك بكود زي <span dir="ltr">kanz-XXXX</span>، وهو اللي بيثبت إنك صاحبه:</p>
     <a class="dl" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل KANZ-VERIFY.txt</a>
-    <p class="s">امسح محتوى الملف، حط الكود لوحده، وارفعه في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
+    <p class="s">امسح محتوى الملف، حط الكود لوحده، وارفعه باسم <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
   </section>
 
   <section class="card">
@@ -135,10 +148,11 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <p class="s" style="margin-bottom:10px">Kanz is an open-source Android app store. If your app is open source, send us the link and it can be listed for free.</p>
     <ul class="list yes" style="margin-bottom:10px">
       <li>Public source code with an open license (MIT, Apache-2.0, GPL…).</li>
-      <li>An installable APK attached to a GitHub/GitLab/Codeberg Release, or an F-Droid page.</li>
+      <li>A tagged release carrying an installable APK, or an F-Droid page.</li>
+      <li>No trackers and no ads.</li>
       <li>Free to use, with no mandatory paid tier.</li>
     </ul>
-    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Automated checks cover license, SHA-256, permissions, trackers and the APK signature. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root; the file is downloadable from this page.</p>
+    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Within about 30 minutes the crawler checks the license, the SHA-256, risky permissions, trackers and the APK signature; passing apps are listed, new or flagged ones wait for the store owner's review, and anything missing is reported on the issue. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root; the file is downloadable from this page.</p>
     <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">Download KANZ-VERIFY.txt</a></p>
   </section>
 
@@ -150,5 +164,19 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <div style="margin-top:8px">كنز — متجر تطبيقات أندرويد مفتوحة المصدر.</div>
   </div>
 </footer>
+<script>
+(function(){
+  var base='https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&title=Submit%20app';
+  var input=document.getElementById('repo'), go=document.getElementById('go');
+  function open(){
+    var v=(input.value||'').trim();
+    var url=base;
+    if(v){ url+='&link='+encodeURIComponent(v); }
+    window.open(url,'_blank','noopener');
+  }
+  go.addEventListener('click',open);
+  input.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); open(); } });
+})();
+</script>
 </body>
 </html>
