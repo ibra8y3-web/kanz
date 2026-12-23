@@ -121,7 +121,7 @@ jobs:
                       # pages whose text can change without the catalog rev moving (site chrome,
                       # the language layer): without these an edit to them never reaches the site
                       '/i18n.js', '/counter.js', '/style.css', '/privacy.html',
-                      '/developers/index.html', '/a/index.html', '/l/index.html',
+                      '/developers/index.html', '/developers/api/index.html', '/a/index.html', '/l/index.html',
                       '/submit/index.html', '/dev.json', '/KANZ-VERIFY.txt']
 
           def cf(path):
