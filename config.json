@@ -1,4 +1,6 @@
 {
+ "discovery_new_apps": false,
+ "approved_apps_file": "data/approved-apps.json",
  "github_queries": [
   "topic:android-app",
   "topic:android-application",

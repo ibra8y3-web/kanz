@@ -13,6 +13,45 @@ START = time.time()
 UA = "kanz-catalog-crawler/1.0 (+https://github.com)"
 DENY = re.compile(CFG["deny_regex"], re.I)
 LIC_OK = set(CFG["licenses_ok"])
+
+# --- new-app policy ------------------------------------------------------------
+# "discovery_new_apps": false in config.json stops the crawler from adding any app it
+# finds on its own: the GitHub search, the backlog sweep, GitLab, Codeberg and the
+# third-party F-Droid repos are skipped, and no discovered app is ever added. Apps
+# already in the catalog keep updating. A brand-new app gets in only through an
+# approved submission, whose id is appended to the plain list in "approved_apps_file"
+# (data/approved-apps.json). Turning automatic discovery back on is that one value.
+APPROVED_F = os.path.join(ROOT, CFG.get("approved_apps_file", "data/approved-apps.json"))
+
+
+def approved_ids():
+    try:
+        return set(json.load(open(APPROVED_F, encoding="utf-8")))
+    except Exception:
+        return set()
+
+
+APPROVED = approved_ids()
+
+
+def may_add(aid, via="discovery"):
+    if via == "submission":
+        return True
+    if CFG.get("discovery_new_apps", True):
+        return True
+    return aid in APPROVED
+
+
+def approve(aid):
+    if aid in APPROVED:
+        return
+    APPROVED.add(aid)
+    try:
+        os.makedirs(os.path.dirname(APPROVED_F), exist_ok=True)
+        json.dump(sorted(APPROVED), open(APPROVED_F, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    except Exception as e:
+        log("could not write the approved list:", repr(e))
+
 hash_budget = [CFG["max_hash_download_mb_per_run"] * 1024 * 1024]
 stats = {"requests": 0, "new_apps": 0, "new_versions": 0, "rejected": 0, "checked": 0, "duplicates": 0}
 
@@ -337,9 +376,10 @@ def new_app(meta, lic):
             "owner": meta["owner"], "avatar": meta.get("avatar", ""), "added": now()[:10], "r": 0, "versions": [], "etag": None,
             "checked": "", "dup": None, "maybe_dup": None}
 
-def process_github_candidate(S, meta):
+def process_github_candidate(S, meta, via="discovery"):
     aid = meta["id"]
     if aid in S["apps"]: return
+    if not may_add(aid, via): return
     rej = S["rejected"].get(aid)
     if rej and (time.time() - rej["t"]) < CFG["reject_recheck_days"] * 86400 and rej["pushed"] == meta["pushed"]: return
     ok, lic = repo_verdict(meta)
@@ -405,7 +445,7 @@ def sub_finish(S, it, r, a, doubt):
     """decide: auto-accept (verified owner + already-listed developer + no doubts) or hold for the store owner's
     review (removes the staged app)."""
     if not doubt and r.get("verified") and sub_trusted(S, r["trust_prefixes"], a["id"]):
-        r["status"] = "accepted"; log("SUBMISSION accepted", a["id"]); return
+        r["status"] = "accepted"; approve(a["id"]); log("SUBMISSION accepted", a["id"]); return
     S["apps"].pop(a["id"], None)
     r["status"] = "review"
     why = list(doubt)
@@ -518,7 +558,7 @@ def process_submissions(S):
                 if st in (404, 451): r["status"] = "rejected"; r["why"] = "المستودع مش موجود أو مش عام"
                 continue
             meta = gh_meta(o); S["rejected"].pop(meta["id"], None)
-            before = set(S["apps"]); process_github_candidate(S, meta)
+            before = set(S["apps"]); process_github_candidate(S, meta, via="submission")
             if meta["id"] in S["apps"] and meta["id"] not in before:
                 a = S["apps"][meta["id"]]
             elif meta["id"] in S["apps"]:
@@ -631,6 +671,7 @@ def gl_run(S):
             if out_of_time(): return
             aid = "gitlab:" + p["path_with_namespace"]
             if aid in S["apps"]: continue
+            if not may_add(aid): continue
             rej = S["rejected"].get(aid)
             if rej and time.time() - rej["t"] < CFG["reject_recheck_days"] * 86400: continue
             st, hd, d = jget("https://gitlab.com/api/v4/projects/%d?license=true" % p["id"], host="gitlab")
@@ -690,6 +731,7 @@ def cb_run(S):
             if out_of_time(): return
             aid = "codeberg:" + p["full_name"]
             if aid in S["apps"]: continue
+            if not may_add(aid): continue
             rej = S["rejected"].get(aid)
             if rej and time.time() - rej["t"] < CFG["reject_recheck_days"] * 86400: continue
             spdx = cb_license(base, p["full_name"])
@@ -1282,7 +1324,7 @@ def main():
         dcap = time_cap(CFG.get("discovery_share", 0.4))
         # GitLab and Codeberg cost a handful of requests each: they go first in the discovery
         # window, so the GitHub search can never squeeze them out of the cycle
-        for fn in (gl_run, cb_run):
+        for fn in ((gl_run, cb_run) if CFG.get("discovery_new_apps", True) else ()):
             if out_of_time() or time.time() > dcap: break
             try: fn(S)
             except Stop as e: log("stopped", fn.__name__, e)
@@ -1293,7 +1335,7 @@ def main():
         # the same first queries every cycle and leave the rest unrun
         qpos = int(S.get("qpos", 0)) % max(1, len(qs))
         done_q = 0
-        for i in range(len(qs)):
+        for i in (range(len(qs)) if CFG.get("discovery_new_apps", True) else []):
             if out_of_time() or time.time() > dcap or done_q >= CFG.get("search_queries_per_cycle", 6): break
             q = qs[(qpos + i) % len(qs)]
             since = S["disc"].get(q)
@@ -1310,7 +1352,7 @@ def main():
         # the apps already known get their own share of the cycle, never all of it
         gh_recheck(S, time_cap(CFG.get("discovery_share", 0.4) + CFG.get("recheck_share", 0.45)),
                    limit=CFG.get("recheck_per_cycle", 300))
-        sweep(S)
+        if CFG.get("discovery_new_apps", True): sweep(S)
         refresh_meta(S)
         icons_pass(S)
         checkpoint(S)
@@ -1319,12 +1361,15 @@ def main():
     # third-party F-Droid repos (config "fdroid_repos"): add-only sources, no GitHub API involved, so they run
     # even if the API quota stopped the crawl. Appends apps whose package is not in the catalog yet.
     try:
+        if not CFG.get("discovery_new_apps", True): raise StopIteration
         import fdroid_repos
         _fdr = fdroid_repos.run(S, CFG, dict(log=log, now=now, new_app=new_app, merge_versions=merge_versions,
                                              license_verdict=license_verdict, apk_ok=apk_ok, deny=DENY, vkey=vkey,
                                              icons_dir=os.path.join(OUT, "icons"), icon_file=icon_file))
         if _fdr.get("added"):
             checkpoint(S)     # durable now, so a kill later in the cycle still commits these apps
+    except StopIteration:
+        pass          # discovery_new_apps is off: third-party F-Droid repos are not walked
     except Exception as e:
         log("fdroid repos failed:", repr(e))
     # APK icon extraction downloads release files (no API quota), so it runs even if the API quota stopped the crawl
