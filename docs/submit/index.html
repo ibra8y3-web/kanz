@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قدّم تطبيقك إلى كنز | Submit your app</title>
+<meta name="description" content="كنز متجر تطبيقات أندرويد مفتوحة المصدر. ابعت لينك تطبيقك، بنفحصه، وبيظهر للمستخدمين مجانًا.">
+<meta name="theme-color" content="#2e1f9e">
+<link rel="icon" href="../icon.png">
+<style>
+:root{--ink:#0f172a;--sub:#5b6478;--bg:#f4f6fb;--p:#4f46e5;--p1:#2e1f9e;--p2:#7c3aed;--ok:#0f7b4f;--no:#b42318;--line:#e3e8f2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.85;font-size:16px}
+a{color:var(--p)}
+.wrap{max-width:672px;margin:0 auto;padding:0 16px}
+header{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff}
+.nav{display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700}
+.nav img{width:30px;height:30px;border-radius:9px;display:block}
+.nav .sp{flex:1}
+.nav a{color:#e7e9ff;text-decoration:none;font-size:14px}
+.hero{padding:22px 16px 30px}
+.hero h1{font-size:27px;line-height:1.35}
+.hero p.lead{margin-top:10px;color:#dfe3ff;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:18px;border-radius:16px;background:#fff;color:var(--p1);font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 8px 20px rgba(15,23,42,.18)}
+.btn:active{transform:translateY(1px)}
+.hint{margin-top:10px;font-size:13px;color:#c9cfff}
+main{padding:18px 0 40px}
+.card{background:#fff;border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+h2{font-size:19px;margin-bottom:10px}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;background:#eef0ff;color:var(--p1);font-size:14px;margin-inline-end:8px;vertical-align:2px}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding-inline-start:42px;margin-bottom:14px;font-size:15px}
+ol.steps li:last-child{margin-bottom:0}
+ol.steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--p1);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+ol.steps b{display:block}
+ul.list{list-style:none}
+ul.list li{position:relative;padding-inline-start:26px;margin-bottom:10px;font-size:15px}
+ul.list li:last-child{margin-bottom:0}
+ul.list li::before{position:absolute;inset-inline-start:0;top:0;font-weight:800}
+ul.list.yes li::before{content:"✓";color:var(--ok)}
+ul.list.no li::before{content:"✕";color:var(--no)}
+p.s{font-size:14px;color:var(--sub)}
+p.s + p.s{margin-top:8px}
+.code{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f1f3f9;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.two{display:grid;gap:12px}
+@media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+.mini{background:#fff;border-radius:14px;padding:14px;font-size:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.mini b{display:block;margin-bottom:4px}
+footer{border-top:1px solid var(--line);padding:18px 0 34px;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--line);margin-inline-end:14px;display:inline-block;margin-bottom:6px}
+.en{direction:ltr;text-align:left}
+.en h2,.en ul.list li{padding-inline-start:0}
+.en ul.list li{padding-left:24px}
+.en ul.list li::before{left:0;right:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a href="../"><img src="../icon.png" alt="كنز" width="30" height="30"></a>
+    <a href="../">كنز | Kanz</a>
+    <span class="sp"></span>
+    <a href="../">المتجر</a>
+  </div>
+  <div class="wrap hero">
+    <h1>قدّم تطبيقك إلى كنز</h1>
+    <p class="lead">لو عندك تطبيق أندرويد مفتوح المصدر، ابعتلنا لينكه. بنفحصه، ولو مطابق للشروط بيظهر في المتجر ويوصله المستخدمين — مجانًا، ومن غير رسوم ولا اتفاقات.</p>
+    <a class="btn" href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">قدّم تطبيقك</a>
+    <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="card">
+    <h2>الخطوات</h2>
+    <ol class="steps">
+      <li><b>اتأكد إن المشروع مفتوح المصدر</b>الترخيص لازم يكون ظاهر في صفحة المشروع (زي MIT أو Apache-2.0 أو GPL)، والكود متاح للعامة. المستودعات الخاصة مش بتتقبل.</li>
+      <li><b>حط ملف APK في صفحة Releases</b>ملف جاهز للتثبيت على الموبايل، مش كود بس. لو تطبيقك على F‑Droid، صفحة التطبيق هناك كفاية.</li>
+      <li><b>اضغط «قدّم تطبيقك» وحط اللينك</b>لينك المشروع من GitHub أو GitLab أو Codeberg، أو صفحة التطبيق على F‑Droid.</li>
+      <li><b>استنى الرد</b>الفحص بيتم آليًا، والرد بييجي على نفس الطلب اللي فتحته.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>إيه اللي بنقبله</h2>
+    <ul class="list yes">
+      <li>ترخيص مفتوح معروف، والكود متاح للعامة.</li>
+      <li>ملف APK جاهز للتثبيت في صفحة Releases.</li>
+      <li>تطبيق مجاني بالكامل، من غير اشتراك إجباري ولا نسخة مدفوعة.</li>
+    </ul>
+    <p class="s" style="margin-top:12px">ومش بنقبل:</p>
+    <ul class="list no">
+      <li>تطبيقات مقرصنة أو معدّلة أو مأخوذة من متجر مدفوع.</li>
+      <li>مستودعات خاصة أو كود مش متاح.</li>
+      <li>ملفات APK من غير مصدر واضح.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>بعد ما تبعت إيه بيحصل</h2>
+    <p class="s">بنفحص الترخيص، وبصمة الملف (SHA-256)، والصلاحيات الخطيرة، وأدوات التتبع، وتوقيع الـ APK.</p>
+    <p class="s">اللي يعدّي الفحص بيظهر في المتجر لوحده. التطبيقات الجديدة، أو اللي فيها ملاحظة، بتستنى مراجعة صاحب المتجر قبل ما تنزل.</p>
+    <p class="s">بعد كده كل نسخة جديدة بتنزل لوحدها — مش محتاج تبعت تاني.</p>
+  </section>
+
+  <section class="card">
+    <h2>إثبات إن التطبيق بتاعك</h2>
+    <p class="s">لو قدّمت من نفس الحساب اللي مالك المشروع، مش محتاج أي حاجة تانية.</p>
+    <p class="s">لو المشروع على GitLab أو Codeberg، أو حد تاني قدّمه بدالك، البوت بيديك كود تحطه في ملف في جذر المشروع:</p>
+    <div class="code">KANZ-VERIFY.txt</div>
+    <p class="s">وجود الكود ده جوه مشروعك معناه إنك صاحبه فعلًا.</p>
+  </section>
+
+  <section class="card">
+    <h2>مش عندك حساب GitHub؟</h2>
+    <div class="two">
+      <div class="mini"><b>اعمل حساب</b>الحساب مجاني وبياخد دقيقتين، ومش محتاج كارت. <a href="https://github.com/signup">github.com/signup</a></div>
+      <div class="mini"><b>أو خلّي حد يقدّم بدالك</b>أي حد عنده حساب يقدر يفتح الطلب ويحط اللينك، بشرط يكون معاك تصريح بالتطبيق — النموذج فيه تأكيد على كده.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>بتطوّر ومحتاج الداتا؟</h2>
+    <p class="s">بيانات المتجر كلها متاحة كملفات JSON للقراءة، من غير مفتاح ولا تسجيل: <a href="../developers/">واجهة المطورين (API)</a>.</p>
+  </section>
+
+  <section class="card en">
+    <h2>Submit your app (English)</h2>
+    <p class="s" style="margin-bottom:10px">Kanz is an open-source Android app store. If your app is open source, send us the link and it can be listed for free.</p>
+    <ul class="list yes" style="margin-bottom:10px">
+      <li>Public source code with an open license (MIT, Apache-2.0, GPL…).</li>
+      <li>An installable APK attached to a GitHub/GitLab/Codeberg Release, or an F‑Droid page.</li>
+      <li>Free to use, with no mandatory paid tier.</li>
+    </ul>
+    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Automated checks cover license, SHA-256, permissions, trackers and the APK signature. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root.</p>
+    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a></p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../">المتجر</a><a href="../developers/">واجهة المطورين</a><a href="../privacy.html">الخصوصية</a>
+    <div style="margin-top:8px">كنز — متجر تطبيقات أندرويد مفتوحة المصدر.</div>
+  </div>
+</footer>
+</body>
+</html>
