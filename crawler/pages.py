@@ -309,7 +309,7 @@ def _api_files(out, api, gen):
     w += _write(os.path.join(out, "developers", "api", "index.html"), DEV_HTML.replace("@SITE@", SITE).replace("@COUNT@", str(len(slim))))
     return w
 
-SUBMIT_HTML = """<!doctype html>
+SUBMIT_HTML = r"""<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -387,7 +387,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <p class="lead">لو عندك تطبيق أندرويد مفتوح المصدر، ابعتلنا لينكه. بنفحصه، ولو مطابق للشروط بيظهر في المتجر ويوصله المستخدمين — مجانًا، ومن غير رسوم ولا اتفاقات.</p>
     <label class="field"><input id="repo" type="text" inputmode="url" autocomplete="off" placeholder="github.com/owner/repo" aria-label="رابط المشروع"></label>
     <button class="btn" id="go" type="button">قدّم تطبيقك</button>
-    <a class="btn ghost" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل ملف إثبات الملكية</a>
+    <a class="btn ghost" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="1">تحميل ملف إثبات الملكية</a>
     <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين.</p>
   </div>
 </header>
@@ -437,7 +437,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <h2>إثبات إن التطبيق بتاعك</h2>
     <p class="s">لو قدّمت من حساب صاحب المستودع على GitHub، أو من حساب متعاون فيه، التحقق بيتم تلقائيًا — مش محتاج الملف.</p>
     <p class="s">في كل الحالات التانية (GitLab، Codeberg، أو حد قدّم بدالك)، البوت هيرد عليك بكود زي <span dir="ltr">kanz-XXXX</span>، وهو اللي بيثبت إنك صاحبه:</p>
-    <a class="dl" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل KANZ-VERIFY.txt</a>
+    <a class="dl" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="1">تحميل KANZ-VERIFY.txt</a>
     <p class="s">امسح محتوى الملف، حط الكود لوحده، وارفعه باسم <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
   </section>
 
@@ -464,7 +464,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
       <li>Free to use, with no mandatory paid tier.</li>
     </ul>
     <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Within about 30 minutes the crawler checks the license, the SHA-256, risky permissions, trackers and the APK signature; passing apps are listed, new or flagged ones wait for the store owner's review, and anything missing is reported on the issue. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root; the file is downloadable from this page.</p>
-    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">Download KANZ-VERIFY.txt</a></p>
+    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="1">Download KANZ-VERIFY.txt</a></p>
   </section>
 
 </main>
@@ -487,6 +487,25 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
   }
   go.addEventListener('click',open);
   input.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); open(); } });
+})();
+</script>
+
+<script>
+(function(){
+  var TEXT = "KANZ-VERIFY.txt — إثبات ملكية التطبيق | proof of ownership\n============================================================\n\nعربي:\n1) قدّم تطبيقك من صفحة التقديم في كنز، والبوت هيرد عليك في نفس الطلب (Issue) بكود شكله: kanz-XXXXXXXXXXXXXXXX\n2) امسح كل السطور اللي في الملف ده، وسيب الكود لوحده — مفيش أي كلام تاني معاه.\n3) ارفع الملف باسم KANZ-VERIFY.txt في جذر المستودع (جنب README)، والتحقق بيتم في التشغيل اللي بعده.\n\nEnglish:\n1) Submit your app from the Kanz submission page. The bot replies on your issue with a code like: kanz-XXXXXXXXXXXXXXXX\n2) Delete everything in this file and leave only that code.\n3) Commit it as KANZ-VERIFY.txt at the root of your repository; it is checked on the next crawler run.\n\nمثال للشكل المطلوب | what the file should look like when it is ready:\n  kanz-0123456789abcdef\n\n(الملف ده لسه زي ما هو يعني الكود لسه ما اتحطش — والتحقق مش هينجح قبل ما تحط الكود.)\n(this placeholder is not a real code; verification fails until you replace it.)\n";
+  function save(ev){
+    try{
+      var blob = new Blob([TEXT], {type:'application/octet-stream'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'KANZ-VERIFY.txt'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+      ev.preventDefault();
+    }catch(err){ /* fall back to the plain link */ }
+  }
+  var links = document.querySelectorAll('a[data-save]');
+  for (var i = 0; i < links.length; i++){ links[i].addEventListener('click', save); }
 })();
 </script>
 </body>
