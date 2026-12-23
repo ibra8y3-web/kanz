@@ -1,0 +1,11 @@
+{
+ "fmt": 1,
+ "updated": "2026-12-23",
+ "developer": {
+  "submit": "https://kanz-store.pages.dev/submit/",
+  "status": "https://github.com/ibra8y3-web/kanz/issues?q=is%3Aissue+label%3Asubmit-app",
+  "verify_file": "https://kanz-store.pages.dev/KANZ-VERIFY.txt",
+  "how": "https://kanz-store.pages.dev/submit/#verify",
+  "api": "https://kanz-store.pages.dev/developers/"
+ }
+}

@@ -1,0 +1,18 @@
+KANZ-VERIFY.txt — إثبات ملكية التطبيق | proof of ownership
+============================================================
+
+عربي:
+1) قدّم تطبيقك من صفحة التقديم في كنز، والبوت هيرد عليك في نفس الطلب (Issue) بكود شكله: kanz-XXXXXXXXXXXXXXXX
+2) امسح كل السطور اللي في الملف ده، وسيب الكود لوحده — مفيش أي كلام تاني معاه.
+3) ارفع الملف باسم KANZ-VERIFY.txt في جذر المستودع (جنب README)، والتحقق بيتم في التشغيل اللي بعده.
+
+English:
+1) Submit your app from the Kanz submission page. The bot replies on your issue with a code like: kanz-XXXXXXXXXXXXXXXX
+2) Delete everything in this file and leave only that code.
+3) Commit it as KANZ-VERIFY.txt at the root of your repository; it is checked on the next crawler run.
+
+مثال للشكل المطلوب | what the file should look like when it is ready:
+  kanz-0123456789abcdef
+
+(الملف ده لسه زي ما هو يعني الكود لسه ما اتحطش — والتحقق مش هينجح قبل ما تحط الكود.)
+(this placeholder is not a real code; verification fails until you replace it.)
