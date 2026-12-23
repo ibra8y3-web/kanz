@@ -1,0 +1,91 @@
+name: crawl heartbeat
+# GitHub throttles the crawl cron: today's 01:00Z cycle started 06:57Z and the
+# 13:00Z one never started at all, so the catalog could sit stale for most of a
+# day. This workflow reads the published catalog's own timestamp and dispatches
+# crawl.yml when it is older than the threshold. It never edits the crawl
+# workflow, the crawler code or the catalog; it only asks for a cycle.
+on:
+  schedule:
+    - cron: "0 * * * *"     # every hour, cheap check
+  workflow_dispatch:
+    inputs:
+      max_age_hours:
+        description: "dispatch when the published catalog is older than this many hours"
+        required: false
+        default: "13"
+      force:
+        description: "dispatch a crawl even if the catalog is fresh (test only)"
+        required: false
+        default: "false"
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: crawl-heartbeat
+  cancel-in-progress: false
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch a crawl when the published catalog is stale
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          MAX_AGE_HOURS: ${{ inputs.max_age_hours || '13' }}
+          FORCE: ${{ inputs.force || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, sys, urllib.error, urllib.request
+
+          REPO = os.environ["REPO"]
+          TOK = os.environ["GH_TOKEN"]
+          SITE = "https://kanz-store.pages.dev"
+          MAX_AGE = float(os.environ.get("MAX_AGE_HOURS") or 13)
+          FORCE = str(os.environ.get("FORCE", "false")).lower() in ("1", "true", "yes")
+          API = "https://api.github.com/repos/" + REPO
+
+          def api(path, method="GET", body=None):
+              req = urllib.request.Request(
+                  API + path, method=method,
+                  data=json.dumps(body).encode() if body is not None else None,
+                  headers={"Authorization": "Bearer " + TOK,
+                           "Accept": "application/vnd.github+json",
+                           "Content-Type": "application/json",
+                           "User-Agent": "kanz-heartbeat"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  raw = r.read()
+              return json.loads(raw) if raw else {}
+
+          # 1. is a cycle already running or queued? then leave it alone.
+          try:
+              runs = api("/actions/workflows/crawl.yml/runs?per_page=10")["workflow_runs"]
+              busy = [r for r in runs if r.get("status") in ("queued", "in_progress", "waiting", "pending")]
+          except Exception as e:
+              print("could not list crawl runs (%s: %s)" % (type(e).__name__, str(e)[:160]))
+              sys.exit(0)
+          if busy:
+              print("a crawl is already %s (run %s, started %s): nothing to do"
+                    % (busy[0]["status"], busy[0]["id"], busy[0]["created_at"]))
+              sys.exit(0)
+
+          # 2. how old is the published catalog?
+          age = None
+          try:
+              req = urllib.request.Request(SITE + "/meta.json", headers={"User-Agent": "kanz-heartbeat"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  meta = json.load(r)
+              gen = datetime.datetime.strptime(meta["gen"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+              age = (datetime.datetime.now(datetime.timezone.utc) - gen).total_seconds() / 3600.0
+              print("published rev %s generated %s: %.1f h old (threshold %g h)"
+                    % (meta.get("rev"), meta.get("gen"), age, MAX_AGE))
+          except Exception as e:
+              print("could not read %s/meta.json (%s: %s)" % (SITE, type(e).__name__, str(e)[:160]))
+
+          # 3. dispatch when stale (or when the site could not be read at all)
+          if age is not None and age < MAX_AGE and not FORCE:
+              print("catalog is fresh enough: not dispatching")
+              sys.exit(0)
+          api("/actions/workflows/crawl.yml/dispatches", "POST", {"ref": "main"})
+          print("dispatched crawl.yml on main (age %s h%s)"
+                % ("unknown" if age is None else "%.1f" % age, ", forced" if FORCE else ""))
+          PY
