@@ -304,11 +304,196 @@ def _api_files(out, api, gen):
     idx = {"api_version": API_VERSION, "generated": gen, "count": len(slim), "app_url_template": SITE + "api/v1/apps/{slug}.json", "apps": slim}
     w += _write(os.path.join(out, "api", "v1", "index.json"), json.dumps(idx, ensure_ascii=False, separators=(",", ":")))
     w += _write(os.path.join(out, "api", "v1", "schema.json"), json.dumps(SCHEMA, ensure_ascii=False, indent=1))
-    w += _write(os.path.join(out, "api", "index.html"), '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../developers/"><a href="../developers/">developers</a>')
-    w += _write(os.path.join(out, "developers", "index.html"), DEV_HTML.replace("@SITE@", SITE).replace("@COUNT@", str(len(slim))))
+    w += _write(os.path.join(out, "api", "index.html"), '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../developers/api/"><a href="../developers/api/">developers api</a>')
+    w += _write(os.path.join(out, "developers", "index.html"), SUBMIT_HTML)
+    w += _write(os.path.join(out, "developers", "api", "index.html"), DEV_HTML.replace("@SITE@", SITE).replace("@COUNT@", str(len(slim))))
     return w
 
-DEV_HTML = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+SUBMIT_HTML = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قدّم تطبيقك إلى كنز | Submit your app</title>
+<meta name="description" content="كنز متجر تطبيقات أندرويد مفتوحة المصدر. ابعت لينك تطبيقك، بنفحصه، وبيظهر للمستخدمين مجانًا.">
+<meta name="theme-color" content="#2e1f9e">
+<link rel="icon" href="../icon.png">
+<style>
+:root{--ink:#0f172a;--sub:#5b6478;--bg:#f4f6fb;--p:#4f46e5;--p1:#2e1f9e;--p2:#7c3aed;--ok:#0f7b4f;--no:#b42318;--line:#e3e8f2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.85;font-size:16px}
+a{color:var(--p)}
+.wrap{max-width:672px;margin:0 auto;padding:0 16px}
+header{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff}
+.nav{display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700}
+.nav img{width:30px;height:30px;border-radius:9px;display:block}
+.nav .sp{flex:1}
+.nav a{color:#e7e9ff;text-decoration:none;font-size:14px}
+.hero{padding:22px 16px 30px}
+.hero h1{font-size:27px;line-height:1.35}
+.hero p.lead{margin-top:10px;color:#dfe3ff;font-size:15px}
+.field{display:block;margin-top:18px}
+.field input{width:100%;min-height:54px;border-radius:14px;border:0;padding:0 16px;font:inherit;font-size:16px;color:var(--ink);background:#fff;direction:ltr;text-align:left}
+.field input::placeholder{color:#8b93a7}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border-radius:16px;background:#fff;color:var(--p1);font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 8px 20px rgba(15,23,42,.18);border:0;width:100%;font-family:inherit;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;min-height:48px;font-size:15px;font-weight:700;border:1px solid rgba(255,255,255,.4);margin-top:12px}
+.hint{margin-top:10px;font-size:13px;color:#c9cfff}
+main{padding:18px 0 40px}
+.card{background:#fff;border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+h2{font-size:19px;margin-bottom:10px}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding-inline-start:42px;margin-bottom:14px;font-size:15px}
+ol.steps li:last-child{margin-bottom:0}
+ol.steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--p1);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+ol.steps b{display:block}
+ul.list{list-style:none}
+ul.list li{position:relative;padding-inline-start:26px;margin-bottom:10px;font-size:15px}
+ul.list li:last-child{margin-bottom:0}
+ul.list li::before{position:absolute;inset-inline-start:0;top:0;font-weight:800}
+ul.list.yes li::before{content:"✓";color:var(--ok)}
+ul.list.no li::before{content:"✕";color:var(--no)}
+p.s{font-size:14px;color:var(--sub)}
+p.s + p.s{margin-top:8px}
+.dl{display:flex;align-items:center;justify-content:center;min-height:52px;margin:12px 0 6px;border-radius:14px;background:var(--p);color:#fff;font-weight:800;font-size:16px;text-decoration:none}
+.dl:active{transform:translateY(1px)}
+.lnk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;margin-top:12px;padding:0 16px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
+.lnk .a{color:var(--p);font-weight:700}
+.two{display:grid;gap:12px}
+@media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+.mini{background:#fff;border-radius:14px;padding:14px;font-size:14px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.mini b{display:block;margin-bottom:4px}
+.tl{list-style:none;font-size:15px}
+.tl li{position:relative;padding-inline-start:18px;margin-bottom:8px}
+.tl li::before{content:"";position:absolute;inset-inline-start:0;top:11px;width:7px;height:7px;border-radius:50%;background:var(--p)}
+footer{border-top:1px solid var(--line);padding:18px 0 34px;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--line);margin-inline-end:14px;display:inline-block;margin-bottom:6px}
+.en{direction:ltr;text-align:left}
+.en h2,.en ul.list li{padding-inline-start:0}
+.en ul.list li{padding-left:24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a href="../"><img src="../icon.png" alt="كنز" width="30" height="30"></a>
+    <a href="../">كنز | Kanz</a>
+    <span class="sp"></span>
+    <a href="https://github.com/ibra8y3-web/kanz/issues?q=is%3Aissue+label%3Asubmit-app">حالة الطلبات</a>
+  </div>
+  <div class="wrap hero">
+    <h1>قدّم تطبيقك إلى كنز</h1>
+    <p class="lead">لو عندك تطبيق أندرويد مفتوح المصدر، ابعتلنا لينكه. بنفحصه، ولو مطابق للشروط بيظهر في المتجر ويوصله المستخدمين — مجانًا، ومن غير رسوم ولا اتفاقات.</p>
+    <label class="field"><input id="repo" type="text" inputmode="url" autocomplete="off" placeholder="github.com/owner/repo" aria-label="رابط المشروع"></label>
+    <button class="btn" id="go" type="button">قدّم تطبيقك</button>
+    <a class="btn ghost" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل ملف إثبات الملكية</a>
+    <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="card">
+    <h2>الخطوات</h2>
+    <ol class="steps">
+      <li><b>اتأكد إن المشروع مطابق للشروط</b>ترخيص مفتوح ظاهر في صفحة المشروع، الكود متاح للعامة، وفيه Release متاج (tagged) ومعاه ملف APK جاهز للتثبيت. لو تطبيقك على F-Droid، صفحة التطبيق هناك كفاية.</li>
+      <li><b>حط لينك المشروع فوق واضغط «قدّم تطبيقك»</b>الطلب بيتفتح على GitHub باللينك، وتأكد فيه إنك صاحب التطبيق أو معاك تصريح، وبعدها ابعت. الطلب بيتسجل في طابور المراجعة على طول.</li>
+      <li><b>لو بعتلك البوت كود، حطه في ملف الإثبات</b>هيرد عليك في نفس الطلب بكود شكله <span dir="ltr">kanz-XXXX</span>. نزّل الملف من فوق، امسح اللي جواه، سيب الكود لوحده، وارفعه في جذر المستودع باسم <span dir="ltr">KANZ-VERIFY.txt</span>.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>إيه اللي بنقبله</h2>
+    <ul class="list yes">
+      <li>ترخيص مفتوح معروف (MIT، Apache-2.0، GPL…)، والكود متاح للعامة.</li>
+      <li>Release متاج (tagged) وفيه ملف APK جاهز للتثبيت.</li>
+      <li>من غير أدوات تتبع ولا إعلانات.</li>
+      <li>تطبيق مجاني بالكامل، من غير اشتراك إجباري ولا نسخة مدفوعة.</li>
+    </ul>
+    <p class="s" style="margin-top:12px">ومش بنقبل:</p>
+    <ul class="list no">
+      <li>تطبيقات مقرصنة أو معدّلة أو مأخوذة من متجر مدفوع.</li>
+      <li>مستودعات خاصة أو كود مش متاح.</li>
+      <li>رابط APK لوحده من غير كود مصدر.</li>
+      <li>تطبيق فيه تتبع أو إعلانات.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>بعد ما تبعت إيه بيحصل</h2>
+    <ul class="tl">
+      <li><b>على طول:</b> الطلب بيتسجل، وبيوصلك رد على نفس الطلب.</li>
+      <li><b>خلال حوالي نص ساعة:</b> المحرك بيفحص الترخيص، وبصمة الملف (SHA-256)، والصلاحيات الخطيرة، وأدوات التتبع، وتوقيع الـ APK.</li>
+      <li><b>لو عدّى:</b> التطبيق بينزل في المتجر.</li>
+      <li><b>لو محتاج مراجعة:</b> التطبيقات الجديدة، أو اللي فيها ملاحظة، بيشوفها صاحب المتجر قبل النشر — الوقت هنا بيعتمد عليه، ومفيش مدة ثابتة.</li>
+      <li><b>لو مش مطابق:</b> بيوصلك في نفس الطلب إيه الناقص بالظبط.</li>
+      <li><b>بعد كده:</b> كل نسخة جديدة بتنزل لوحدها — مش محتاج تبعت تاني.</li>
+    </ul>
+    <a class="lnk" href="https://github.com/ibra8y3-web/kanz/issues?q=is%3Aissue+label%3Asubmit-app">حالة طلبات التقديم <span class="a">افتح</span></a>
+  </section>
+
+  <section class="card" id="verify">
+    <h2>إثبات إن التطبيق بتاعك</h2>
+    <p class="s">لو قدّمت من حساب صاحب المستودع على GitHub، أو من حساب متعاون فيه، التحقق بيتم تلقائيًا — مش محتاج الملف.</p>
+    <p class="s">في كل الحالات التانية (GitLab، Codeberg، أو حد قدّم بدالك)، البوت هيرد عليك بكود زي <span dir="ltr">kanz-XXXX</span>، وهو اللي بيثبت إنك صاحبه:</p>
+    <a class="dl" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">تحميل KANZ-VERIFY.txt</a>
+    <p class="s">امسح محتوى الملف، حط الكود لوحده، وارفعه باسم <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
+  </section>
+
+  <section class="card">
+    <h2>مش عندك حساب GitHub؟</h2>
+    <div class="two">
+      <div class="mini"><b>اعمل حساب</b>الحساب مجاني وبياخد دقيقتين، ومش محتاج كارت. <a href="https://github.com/signup">github.com/signup</a></div>
+      <div class="mini"><b>أو خلّي حد يقدّم بدالك</b>أي حد عنده حساب يقدر يفتح الطلب ويحط اللينك، بشرط يكون معاك تصريح بالتطبيق — النموذج فيه تأكيد على كده.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>بتطوّر ومحتاج الداتا؟</h2>
+    <p class="s">بيانات المتجر كلها متاحة كملفات JSON للقراءة، من غير مفتاح ولا تسجيل: <a href="api/">واجهة المطورين (API)</a>.</p>
+  </section>
+
+  <section class="card en">
+    <h2>Submit your app (English)</h2>
+    <p class="s" style="margin-bottom:10px">Kanz is an open-source Android app store. If your app is open source, send us the link and it can be listed for free.</p>
+    <ul class="list yes" style="margin-bottom:10px">
+      <li>Public source code with an open license (MIT, Apache-2.0, GPL…).</li>
+      <li>A tagged release carrying an installable APK, or an F-Droid page.</li>
+      <li>No trackers and no ads.</li>
+      <li>Free to use, with no mandatory paid tier.</li>
+    </ul>
+    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Within about 30 minutes the crawler checks the license, the SHA-256, risky permissions, trackers and the APK signature; passing apps are listed, new or flagged ones wait for the store owner's review, and anything missing is reported on the issue. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root; the file is downloadable from this page.</p>
+    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt">Download KANZ-VERIFY.txt</a></p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../">المتجر</a><a href="api/">واجهة المطورين</a><a href="../privacy.html">الخصوصية</a>
+    <div style="margin-top:8px">كنز — متجر تطبيقات أندرويد مفتوحة المصدر.</div>
+  </div>
+</footer>
+<script>
+(function(){
+  var base='https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&title=Submit%20app';
+  var input=document.getElementById('repo'), go=document.getElementById('go');
+  function open(){
+    var v=(input.value||'').trim();
+    var url=base;
+    if(v){ url+='&link='+encodeURIComponent(v); }
+    window.open(url,'_blank','noopener');
+  }
+  go.addEventListener('click',open);
+  input.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); open(); } });
+})();
+</script>
+</body>
+</html>
+"""
+
+DEV_HTML = """<!doctype html><html lang="ar" dir="rtl"><head><base href="../"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>واجهة المطورين | Kanz Developer API</title><link rel="stylesheet" href="../a/style.css">
 <style>pre{direction:ltr;text-align:left;background:#1c1b29;color:#e8e6ff;padding:12px;border-radius:10px;overflow:auto;font-size:12px}code{direction:ltr}.en{direction:ltr;text-align:left}</style></head><body>
 <div class="top"><a href="../">كنز | Kanz</a></div><div class="w">
@@ -390,6 +575,7 @@ def generate(apps, out, icon_file, limit=None):
     sm = ['<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "<url><loc>%s</loc></url>" % SITE, "<url><loc>%sa/</loc></url>" % SITE]
     for k in sorted(buckets): sm.append("<url><loc>%sa/b/%s.html</loc></url>" % (SITE, k))
     sm.append("<url><loc>%sdevelopers/</loc></url>" % SITE)
+    sm.append("<url><loc>%sdevelopers/api/</loc></url>" % SITE)
     for k in sorted(groups): sm.append("<url><loc>%sd/%s/</loc></url>" % (SITE, slug(k)))
     for nm, sl, d in rows:
         sm.append("<url><loc>%sa/%s/</loc>%s</url>" % (SITE, sl, "<lastmod>%s</lastmod>" % d if re.match(r"\d{4}-\d\d-\d\d$", d or "") else ""))
