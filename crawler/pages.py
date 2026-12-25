@@ -64,7 +64,8 @@ def _write_bytes(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "wb").write(data); return 1
 
-SITE = "https://ibra8y3-web.github.io/kanz/"
+SITE = "https://ibra8y3-web.github.io/kanz/"   # data host: icons, screenshots, the api files, sitemap
+SHARE = "https://kanz-store.pages.dev/"        # the address people see, share and copy
 SELF_ID = "ibra8y3-web/kanz-catalog"
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASES = ["https://f-droid.org/repo/", "https://apt.izzysoft.de/fdroid/repo/", "https://f-droid.org/archive/", "https://guardianproject.info/fdroid/repo/",
@@ -97,7 +98,7 @@ def live_items(apps, icon_file, out):
         nm = a.get("n") or a["id"].split("/")[-1]
         letter = next((ch for ch in nm if ch.isalnum()), "?")
         yield {"id": a["id"], "name": nm, "letter": letter, "desc": (a.get("d") or "").strip(), "ver": v[0], "size": v[3], "sha": v[4],
-               "url": v[5], "lic": a.get("l") or "", "icon": ic, "src": a.get("u") or SITE, "date": (v[1] or "")[:10], "self": a["id"] == SELF_ID,
+               "url": v[5], "lic": a.get("l") or "", "icon": ic, "src": a.get("u") or SHARE, "date": (v[1] or "")[:10], "self": a["id"] == SELF_ID,
                "cat": a.get("c") or "", "cats": [a.get("c")] if a.get("c") else [], "live": True, "vers": a.get("v") or [], "stars": a.get("s", 0)}
 
 def baked_items(out):
@@ -129,7 +130,7 @@ def baked_items(out):
             if 0 <= ci < len(cats) and cats[ci] not in cns: cns.append(cats[ci])
         cn = cns[0] if cns else ""
         yield {"id": pk, "name": name, "letter": next((ch for ch in name if ch.isalnum()), "?"), "desc": (desc or sm).strip(), "ver": vn, "size": size, "sha": sha, "url": base + apk, "lic": lic, "icon": ic,
-               "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SITE, "date": d, "self": False, "cat": cn, "cats": cns, "live": False, "vers": []}
+               "src": "https://f-droid.org/packages/" + pk + "/" if ri == 0 else SHARE, "date": d, "self": False, "cat": cn, "cats": cns, "live": False, "vers": []}
 
 def fd_feed(items, out):
     """Publish the baked (F-Droid-style) apps the app carries inside its APK, so the site's browse
@@ -198,7 +199,7 @@ SHARE_JS = ('<script>(function(){var b=document.getElementById("shb");if(!b||!b.
     'fb(u);});})();</script>')
 
 def render(n):
-    sl = slug(n["id"]); name = n["name"]; desc = n["desc"]; url = SITE + "a/" + sl + "/"
+    sl = slug(n["id"]); name = n["name"]; desc = n["desc"]; url = SHARE + "a/" + sl + "/"
     e = html.escape
     lic = n["lic"]; known = lic and lic not in ("UNSPECIFIED", "FOSS")
     title = "تحميل %s APK (%s) للأندرويد | كنز" % (name, n["ver"])
@@ -283,8 +284,8 @@ def _api_app(n, sl, gen):
     dv = n.get("dev")
     return {"id": n["id"], "slug": sl, "name": n["name"], "description": n["desc"][:600], "category": n["cat"], "license": n["lic"] or None,
             "latest_version": n["ver"], "latest_size": int(n["size"] or 0), "latest_sha256": n["sha"] or None, "updated": n["date"] or None,
-            "kind": "live" if n["live"] else "baked", "page": SITE + "a/" + sl + "/", "qr_png": SITE + "a/" + sl + "/qr.png",
-            "apk": n["url"], "source_url": n["src"] if n["src"] != SITE else None, "developer_group": dv[0] if dv else None, "screenshots": [SITE + "shots/" + sl + "/" + f for f in n.get("shots") or []], "versions": vers, "generated": gen}
+            "kind": "live" if n["live"] else "baked", "page": SHARE + "a/" + sl + "/", "qr_png": SITE + "a/" + sl + "/qr.png",
+            "apk": n["url"], "source_url": n["src"] if n["src"] not in (SITE, SHARE) else None, "developer_group": dv[0] if dv else None, "screenshots": [SITE + "shots/" + sl + "/" + f for f in n.get("shots") or []], "versions": vers, "generated": gen}
 
 SCHEMA = {"$schema": "http://json-schema.org/draft-07/schema#", "title": "Kanz app record", "type": "object",
           "required": ["id", "slug", "name", "latest_version", "apk", "page"],
@@ -561,7 +562,7 @@ def generate(apps, out, icon_file, limit=None):
         n["shots"] = sorted(f for f in os.listdir(sdir) if f.endswith(".webp")) if os.path.isdir(sdir) else []
         api.append(_api_app(n, sl, gen))
         wrote += _write(os.path.join(out, "api", "v1", "apps", sl + ".json"), json.dumps(api[-1], ensure_ascii=False, separators=(",", ":"), sort_keys=True))
-        png = qr_png(SITE + "a/" + sl + "/")
+        png = qr_png(SHARE + "a/" + sl + "/")
         if png: wrote += _write_bytes(os.path.join(out, "a", sl, "qr.png"), png)
         wrote += _write(os.path.join(out, "a", sl, "index.html"), render(n))
         rows.append((n["name"], sl, n["date"])); names[sl] = n["name"]
@@ -574,14 +575,14 @@ def generate(apps, out, icon_file, limit=None):
         '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>كل التطبيقات | كنز</title>'
         '<meta name="description" content="تصفح %d تطبيق أندرويد مفتوح المصدر ومجاني في متجر كنز - تحميل APK مباشر وبصمة SHA-256 لكل نسخة.">'
         '<link rel="canonical" href="%sa/"><link rel="stylesheet" href="style.css"></head><body><div class="top"><a href="../">كنز | Kanz</a></div>'
-        '<div class="w"><div class="card bk"><h1>كل التطبيقات (%d)</h1>%s</div></div><script src="../i18n.js"></script></body></html>' % (len(rows), SITE, len(rows), li))
+        '<div class="w"><div class="card bk"><h1>كل التطبيقات (%d)</h1>%s</div></div><script src="../i18n.js"></script></body></html>' % (len(rows), SHARE, len(rows), li))
     for k, v in buckets.items():
         ul = "".join('<li><a class="l" href="../%s/">%s</a></li>' % (sl, html.escape(nm)) for nm, sl, _ in v)
         wrote += _write(os.path.join(out, "a", "b", k + ".html"),
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيقات بحرف %s | كنز</title>'
             '<meta name="description" content="%d تطبيق أندرويد مفتوح المصدر يبدأ اسمه بحرف %s - تحميل APK مجاني ومباشر من متجر كنز.">'
             '<link rel="canonical" href="%sa/b/%s.html"><link rel="stylesheet" href="../style.css"></head><body><div class="top"><a href="../../">كنز | Kanz</a></div>'
-            '<div class="w"><div class="card"><h1>%s (%d)</h1><ul>%s</ul><p class="s"><a class="l" href="../">كل الحروف</a></p></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k.upper()), len(v), html.escape(k.upper()), SITE, k, html.escape(k.upper()), len(v), ul))
+            '<div class="w"><div class="card"><h1>%s (%d)</h1><ul>%s</ul><p class="s"><a class="l" href="../">كل الحروف</a></p></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k.upper()), len(v), html.escape(k.upper()), SHARE, k, html.escape(k.upper()), len(v), ul))
     for k, v in groups.items():
         v = sorted(v, key=lambda x: x["name"].lower())[:300]
         ul = "".join('<li><a class="l" href="../../a/%s/">%s</a></li>' % (slug(x["id"]), html.escape(x["name"])) for x in v)
@@ -589,7 +590,7 @@ def generate(apps, out, icon_file, limit=None):
             '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيقات %s | كنز</title>'
             '<meta name="description" content="تطبيقات أندرويد مفتوحة المصدر من %s على متجر كنز - تحميل APK مباشر ومجاني.">'
             '<link rel="canonical" href="%sd/%s/"><link rel="stylesheet" href="../../a/style.css"></head><body><div class="top"><a href="../../">كنز | Kanz</a></div>'
-            '<div class="w"><div class="card"><h1><bdi dir="ltr">%s</bdi></h1><p class="n">تطبيقات مجمّعة حسب صاحب المستودع أو اسم الحزمة (مش دايمًا نفس المطوّر بالظبط).</p><ul>%s</ul></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k), html.escape(k), SITE, slug(k), html.escape(k), ul))
+            '<div class="w"><div class="card"><h1><bdi dir="ltr">%s</bdi></h1><p class="n">تطبيقات مجمّعة حسب صاحب المستودع أو اسم الحزمة (مش دايمًا نفس المطوّر بالظبط).</p><ul>%s</ul></div></div><script src="../../i18n.js"></script></body></html>' % (html.escape(k), html.escape(k), SHARE, slug(k), html.escape(k), ul))
     wrote += _api_files(out, api, gen)
     wrote += _write(os.path.join(out, "names.json"), json.dumps(names, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
     wrote += _write(os.path.join(out, "l", "index.html"), LIST_HTML)
