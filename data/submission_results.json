@@ -1,0 +1,25 @@
+{
+ "github:ibra8y3-web/CinemaX-Player": {
+  "issue": 5,
+  "status": "accepted",
+  "tries": 1,
+  "type": "github",
+  "notified": "accepted"
+ },
+ "github:pydantic/pydantic": {
+  "issue": 4,
+  "status": "rejected",
+  "tries": 1,
+  "type": "github",
+  "why": "مفيش Release فيه ملف APK يتوثّق بالـSHA-256",
+  "notified": "rejected"
+ },
+ "github:elementalsouls/Claude-BugHunter": {
+  "issue": 2,
+  "status": "rejected",
+  "tries": 1,
+  "type": "github",
+  "why": "مفيش Release فيه ملف APK يتوثّق بالـSHA-256",
+  "notified": "rejected"
+ }
+}
