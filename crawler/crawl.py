@@ -624,16 +624,22 @@ def gh_user_repos(S, owner):
 
 PRIORITY_RECHECK = ("ibra8y3-web/kanz-app", "ibra8y3-web/kanz", "ibra8y3-web/kanz-catalog")
 
-def gh_recheck(S, cap=None, limit=None):
+def gh_recheck(S, cap=None, limit=None, only=None):
     """watch imported apps for new releases (conditional requests, 304 is free).
     limit: check at most this many, oldest-checked first, so one cycle never spends the whole
-    token budget on the recheck; the next cycle continues where this one stopped."""
-    apps = sorted([a for a in S["apps"].values() if a["host"] == "github"], key=lambda a: a["checked"])
-    # the store's own repos first: a release of the store must show up in its history in the next
-    # cycle, not whenever the rotation happens to reach it
-    pri = [a for a in apps if a["id"] in PRIORITY_RECHECK]
-    if pri: apps = pri + [a for a in apps if a["id"] not in PRIORITY_RECHECK]
-    if limit: apps = apps[:int(limit)]
+    token budget on the recheck; the next cycle continues where this one stopped.
+    only: a targeted run - exactly these app ids, in the order given, with none of the
+    rotation's selection. The fetch, the verification and the merge are the same lines either
+    way, so a version that enters the catalog here is one a full cycle would have accepted."""
+    if only:
+        apps = [S["apps"][i] for i in only if i in S["apps"] and S["apps"][i]["host"] == "github"]
+    else:
+        apps = sorted([a for a in S["apps"].values() if a["host"] == "github"], key=lambda a: a["checked"])
+        # the store's own repos first: a release of the store must show up in its history in the next
+        # cycle, not whenever the rotation happens to reach it
+        pri = [a for a in apps if a["id"] in PRIORITY_RECHECK]
+        if pri: apps = pri + [a for a in apps if a["id"] not in PRIORITY_RECHECK]
+        if limit: apps = apps[:int(limit)]
     for a in apps:
         if out_of_time() or (cap and time.time() > cap): break
         st, et, rels = gh_releases(a["id"], a["etag"])
@@ -1305,6 +1311,22 @@ def main():
     S.setdefault("disc", {}); S.setdefault("pending", {})
     first = not S["apps"]
     _last_sig[0] = sig(S)
+    # A targeted run (KANZ_ONLY, set by the release-watch workflow): recheck exactly the apps whose
+    # upstream release changed, publish, and stop. Discovery, the rotation, the sweep, the icons and
+    # the patches are the full cycle's job and do not run here; the publish step of the workflow
+    # commits what this produced and asks for the pages, exactly as it does after a cycle.
+    only = [x for x in os.environ.get("KANZ_ONLY", "").replace(",", " ").split() if x]
+    if only:
+        log("targeted run: %d app(s) asked for" % len(only))
+        gh_recheck(S, only=only)
+        if sig(S) == _last_sig[0]:
+            # nothing new upstream after all: publish nothing and write nothing, so a run that
+            # found no release leaves the repository exactly as it was
+            log("nothing new for those apps: nothing to publish")
+            return
+        meta = publish(S, True); save_state(S)
+        log("DONE", json.dumps(stats), json.dumps(meta))
+        return
     # category rules may have changed since these apps were stored: recompute before anything else,
     # so even a run that discovers nothing new republishes the corrected categories.
     try:

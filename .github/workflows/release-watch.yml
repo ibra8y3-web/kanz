@@ -1,0 +1,54 @@
+name: release watch
+# Notices a new upstream release in minutes instead of leaving the app to the recheck
+# rotation, which looks at 3,000 of the 10,015 GitHub apps per cycle, oldest `checked`
+# first: a release published today can wait a day or more for its turn.
+#
+# The watch asks GitHub one question per catalog repo - has this repo's release list
+# changed since the ETag the crawler stored - and GitHub answers 304 when nothing has.
+# A 304 does not count against the API rate limit, so a pass over the whole catalog costs
+# no quota; only the repos that really changed return 200, one request each.
+#
+# It never writes the catalog and never touches data/state.json. When it finds a release
+# the catalog does not carry, it dispatches crawl.yml with the `only` input, so the fetch,
+# the SHA-256 verification, the catalog merge and the page regeneration stay the crawler's
+# own code path, exactly as a full cycle runs it.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "look for new releases and dispatch nothing"
+        required: false
+        default: "false"
+permissions:
+  contents: read
+  actions: write          # to dispatch crawl.yml
+concurrency:
+  group: release-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: fetch the crawler, its config and the catalog state
+        # no checkout: this repository carries a large published tree and the watch needs
+        # exactly four files. raw.githubusercontent serves them at this same commit.
+        run: |
+          set -eu
+          B="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}"
+          mkdir -p crawler data
+          for f in crawler/crawl.py crawler/release_watch.py config.json data/state.json; do
+            curl -sSfL --retry 3 -o "$f" "$B/$f"
+          done
+          ls -l crawler config.json data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: ask GitHub which catalog repos have a release the catalog does not
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python3 crawler/release_watch.py

@@ -88,6 +88,15 @@
  "recheck_share": 0.45,
  "search_queries_per_cycle": 24,
  "recheck_per_cycle": 3000,
+ "release_watch": {
+  "interval_minutes": 15,
+  "minutes": 14,
+  "workers": 8,
+  "requests_per_second": 15,
+  "per_run": 0,
+  "max_ids_per_dispatch": 400,
+  "min_minutes_between_publishes": 60
+ },
  "max_versions_kept": 0,
  "reject_recheck_days": 30,
  "delta_window_revs": 40,

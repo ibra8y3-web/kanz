@@ -2,7 +2,7 @@
 import os, sys, json, tempfile, gzip, importlib
 d = tempfile.mkdtemp()
 cfg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config.json")))
-cfg.update(github_queries=["q1"], gitlab_topics=[], codeberg_topics=[], seed_owners=[], seed_repos=[], pages_per_query_first_run=1, pages_per_query_next_runs=1, apk_icons_per_run=0, sweep_queries=[], max_pages=20, shots_apps_per_run=0, apk_icon_sweep_per_run=0, import_icon_mb_per_run=0)
+cfg.update(discovery_new_apps=True, fdroid_repos=[], github_queries=["q1"], gitlab_topics=[], codeberg_topics=[], seed_owners=[], seed_repos=[], pages_per_query_first_run=1, pages_per_query_next_runs=1, apk_icons_per_run=0, sweep_queries=[], max_pages=20, shots_apps_per_run=0, apk_icon_sweep_per_run=0, import_icon_mb_per_run=0)
 json.dump(cfg, open(d + "/c.json", "w"))
 os.environ.update(KANZ_CONFIG=d + "/c.json", KANZ_STATE=d + "/s.json", KANZ_OUT=d + "/out")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "crawler"))
@@ -51,4 +51,27 @@ assert cat["rev"] == 2
 dl = json.load(gzip.open(d + "/out/delta.json.gz")); assert any(x["id"] == "a/notes" for x in dl["apps"])
 # no change -> rev stays
 S, cat = run(); assert cat["rev"] == 2, cat["rev"]
+# a targeted run (the release watch's `only` input): the app asked for moves, the others do not
+RELS["a/notes"] = [rel("v3", [("notes.apk", "a3" * 32)])]
+RELS["e/nodigest"] = [rel("v2", [("n.apk", "e2" * 32)])]
+os.environ["KANZ_ONLY"] = "a/notes"
+S, cat = run()
+os.environ.pop("KANZ_ONLY", None)
+byid = {x["id"]: x for x in cat["apps"]}
+assert byid["a/notes"]["v"][0][0] == "v3", byid["a/notes"]["v"]
+assert byid["e/nodigest"]["v"][0][0] == "v1", byid["e/nodigest"]["v"]
+assert cat["rev"] == 3, cat["rev"]
+# a targeted run with nothing new publishes nothing
+os.environ["KANZ_ONLY"] = "a/notes"
+S, cat = run()
+os.environ.pop("KANZ_ONLY", None)
+assert cat["rev"] == 3, cat["rev"]
+# the release watch decides from the release list alone, without downloading an APK
+import release_watch as w
+app = {"id": "a/notes", "versions": [{"tag": "v1", "file": "notes.apk", "sha": "aa" * 32}]}
+assert w.needs_update(app, [rel("v1", [("notes.apk", "aa" * 32)])]) is False
+assert w.needs_update(app, [rel("v2", [("notes.apk", "bb" * 32)])]) is True     # a new tag
+assert w.needs_update(app, [rel("v1", [("notes.apk", "zz" * 32)])]) is True     # same tag, new sha
+assert w.needs_update(app, [dict(rel("v1", [("notes.apk", "aa" * 32)]), draft=True)]) is False
+assert w.needs_update(app, [{"tag_name": "v9", "assets": [{"name": "notes.txt", "size": 10}]}]) is False
 print("ALL OFFLINE TESTS PASSED", json.load(open(d + "/out/meta.json")))
