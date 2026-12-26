@@ -259,6 +259,17 @@ def dispatch(ids):
 
 
 def main():
+    # A publish is what makes a new release visible, and every publish adds the catalog and
+    # delta files (~24 MB) to the repository's history, so publishes are spaced by
+    # min_minutes_between_publishes. The pass itself runs on the same clock: sweeping when a
+    # publish could not happen yet would only spend requests, so it waits until the next pass
+    # could actually publish.
+    age, meta = last_publish_age_minutes()
+    if age is not None and age < MIN_GAP:
+        log("the catalog was published %.0f min ago (rev %s): next pass once it is %g min old"
+            % (age, meta.get("rev"), MIN_GAP))
+        return 0
+
     S = crawl.load_state()
     apps = [a for a in S["apps"].values() if a.get("host") == "github"]
     apps.sort(key=lambda a: a["id"])

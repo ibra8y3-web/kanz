@@ -94,7 +94,7 @@
   "workers": 8,
   "requests_per_second": 15,
   "per_run": 0,
-  "max_ids_per_dispatch": 400,
+  "max_ids_per_dispatch": 800,
   "min_minutes_between_publishes": 60
  },
  "max_versions_kept": 0,
