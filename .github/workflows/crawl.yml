@@ -52,6 +52,16 @@ jobs:
           java-version: "17"
       - name: install pillow + cairosvg (icons)
         run: pip install pillow cairosvg androguard || pip install pillow cairosvg
+      - name: answer open submissions
+        # The submit workflow only fires on a new issue; a submission that arrived while it was
+        # broken, or that never got the label, would otherwise wait for a human. This runs the
+        # same idempotent path a manual run uses: it lists the open issues, answers the ones that
+        # carry the submission form, and says nothing at all about an issue already queued.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python crawler/submit.py || echo "submission sweep failed; the cycle continues"
+
       - name: crawl one complete cycle (runs until every source is done)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -395,6 +395,19 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
 
 <main class="wrap">
 
+  <section class="card" id="watch" hidden>
+    <h2>متابعة الطلب</h2>
+    <p class="s" id="vstatus">مستني رد البوت على طلبك…</p>
+    <p class="s" id="vapk" hidden></p>
+    <p class="s" id="vissue" hidden>مقدرتش ألاقي الكود لسه. الطلب بتاعك موجود هنا: <a id="vissuelink" href="#" target="_blank" rel="noopener">افتح الطلب</a> — والبوت بيرد عليه بكودك، وحطه في ملف <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع.</p>
+    <div id="codewrap" hidden>
+      <p class="s">كودك: <span class="codebox" dir="ltr" id="codeout"></span></p>
+      <a class="dl" id="dlcode" href="#" download="KANZ-VERIFY.txt">تحميل KANZ-VERIFY.txt بالكود</a>
+      <p class="s">حط الملف زي ما هو في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
+    </div>
+  </section>
+
+
   <section class="card">
     <h2>الخطوات</h2>
     <ol class="steps">
@@ -494,22 +507,107 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
 
 <script>
 (function(){
-  var FILES = {full: "KANZ-VERIFY.txt — إثبات ملكية التطبيق | proof of ownership\n============================================================\n\nعربي:\n1) قدّم تطبيقك من صفحة التقديم في كنز، والبوت هيرد عليك في نفس الطلب (Issue) بكود شكله: kanz-XXXXXXXXXXXXXXXX\n2) امسح كل السطور اللي في الملف ده، وسيب الكود لوحده — مفيش أي كلام تاني معاه.\n3) ارفع الملف باسم KANZ-VERIFY.txt في جذر المستودع (جنب README)، والتحقق بيتم في التشغيل اللي بعده.\n\nEnglish:\n1) Submit your app from the Kanz submission page. The bot replies on your issue with a code like: kanz-XXXXXXXXXXXXXXXX\n2) Delete everything in this file and leave only that code.\n3) Commit it as KANZ-VERIFY.txt at the root of your repository; it is checked on the next crawler run.\n\nمثال للشكل المطلوب | what the file should look like when it is ready:\n  kanz-0123456789abcdef\n\n(الملف ده لسه زي ما هو يعني الكود لسه ما اتحطش — والتحقق مش هينجح قبل ما تحط الكود.)\n(this placeholder is not a real code; verification fails until you replace it.)\n", code: "kanz-0123456789abcdef\n"};
-  var NAMES = {full: 'طريقة إثبات الملكية.txt', code: 'KANZ-VERIFY.txt'};
-  function save(ev){
-    var key = this.getAttribute('data-save') === 'code' ? 'code' : 'full';
-    try{
-      var blob = new Blob([FILES[key]], {type:'application/octet-stream'});
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url; a.download = NAMES[key]; a.rel = 'noopener';
-      document.body.appendChild(a); a.click();
-      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
-      ev.preventDefault();
-    }catch(err){ /* fall back to the plain link */ }
+  var REPO = 'ibra8y3-web/kanz';
+  var API = 'https://api.github.com/repos/' + REPO;
+  var FORM = 'https://github.com/' + REPO + '/issues/new?template=submit-app.yml&title=Submit%20app';
+  var input = document.getElementById('repo');
+  var go = document.getElementById('go');
+  var card = document.getElementById('watch');
+  var statusEl = document.getElementById('vstatus');
+  var apkEl = document.getElementById('vapk');
+  var issueEl = document.getElementById('vissue');
+  var issueA = document.getElementById('vissuelink');
+  var wrap = document.getElementById('codewrap');
+  var out = document.getElementById('codeout');
+  var dl = document.getElementById('dlcode');
+  var timer = null, tries = 0, MAX = 9, GAP = 20000;
+
+  function norm(v){
+    var s = (v || '').trim().toLowerCase();
+    s = s.split('#')[0].split('?')[0];
+    s = s.replace(/^[a-z]+:\/\//, '');
+    if (s.indexOf('git@') === 0) s = s.slice(4);
+    if (/^[a-z0-9.-]+:/.test(s)) s = s.replace(':', '/');
+    s = s.replace(/^www\./, '');
+    s = s.replace(/\/+$/, '');
+    if (/\.git$/.test(s)) s = s.slice(0, -4);
+    s = s.replace(/\/+$/, '');
+    var hosts = ['github.com/', 'gitlab.com/', 'codeberg.org/'];
+    for (var i = 0; i < hosts.length; i++){ if (s.indexOf(hosts[i]) === 0){ s = s.slice(hosts[i].length); break; } }
+    return s;
   }
-  var links = document.querySelectorAll('a[data-save]');
-  for (var i = 0; i < links.length; i++){ links[i].addEventListener('click', save); }
+  function say(t){ statusEl.textContent = t; }
+  function show(){ card.hidden = false; card.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+
+  function save(text){
+    var blob = new Blob([text], {type: 'application/octet-stream'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'KANZ-VERIFY.txt'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
+  function found(code, issue){
+    wrap.hidden = false;
+    issueEl.hidden = true;
+    out.textContent = code;
+    dl.onclick = function(ev){ ev.preventDefault(); save(code + '\n'); };
+    say('الكود وصل من البوت. حمّل الملف وحطه في جذر المستودع.');
+  }
+  function timeout(issueUrl){
+    say('البوت لسه ما ردش على الطلب. مش مشكلة: الرد بيوصلك في تعليق على الطلب نفسه، وبيتم التحقق في التشغيل اللي بعده.');
+    if (issueUrl){ issueEl.hidden = false; issueA.href = issueUrl; }
+  }
+  function issueOf(body, n){
+    var m = (body || '').match(/kanz-[0-9a-f]{16}/);
+    return m ? m[0] : null;
+  }
+  function checkApk(link){
+    if (!link || !/^[a-z0-9._-]+\/[a-z0-9._-]+$/.test(link)) return;
+    fetch('https://api.github.com/repos/' + link + '/releases?per_page=10').then(function(r){ return r.json(); }).then(function(rs){
+      if (!rs || !rs.length){ apkEl.hidden = false; apkEl.textContent = 'المستودع ده مفيهوش Releases. كنز بينشر التطبيقات اللي ليها Release متاج (tagged) وفيه ملف APK جاهز للتثبيت — من غيره الطلب بيترفض.'; return; }
+      var ok = rs.some(function(rel){ return (rel.assets || []).some(function(a){ return /\.apk$/i.test(a.name || ''); }); });
+      apkEl.hidden = false;
+      apkEl.textContent = ok ? 'المستودع فيه Release متاج وفيه ملف APK — ده المطلوب.' : 'في Releases بس مفيش ملف APK جوه أي واحد منهم. كنز محتاج Release متاج فيه APK جاهز للتثبيت.';
+    }).catch(function(){});
+  }
+  function tick(link){
+    tries++;
+    fetch(API + '/issues?state=all&per_page=50&sort=created&direction=desc').then(function(r){ return r.json(); }).then(function(list){
+      if (!Array.isArray(list)) throw new Error('bad list');
+      var hit = null;
+      for (var i = 0; i < list.length; i++){
+        var it = list[i];
+        if (it.pull_request) continue;
+        var body = (it.body || '').toLowerCase();
+        if (body.indexOf(link) >= 0){ hit = it; break; }
+      }
+      if (!hit){ return retry(link); }
+      return fetch(API + '/issues/' + hit.number + '/comments?per_page=100').then(function(r){ return r.json(); }).then(function(cs){
+        var code = null;
+        (cs || []).forEach(function(c){ if (!code) code = issueOf(c.body, hit.number); });
+        if (code){ found(code, hit.html_url); return; }
+        return retry(link, hit.html_url);
+      });
+    }).catch(function(){ retry(link); });
+  }
+  function retry(link, issueUrl){
+    if (tries >= MAX){ timeout(issueUrl); return; }
+    say('لسه مستني رد البوت… (' + tries + ' من ' + MAX + ')');
+    timer = setTimeout(function(){ tick(link); }, GAP);
+  }
+  function start(){
+    var v = (input.value || '').trim();
+    var link = norm(v);
+    if (!link){ input.scrollIntoView({behavior: 'smooth', block: 'center'}); input.focus(); return; }
+    clearTimeout(timer); tries = 0;
+    show(); wrap.hidden = true; issueEl.hidden = true; apkEl.hidden = true;
+    say('مستني رد البوت على طلبك…');
+    checkApk(link);
+    tick(link);
+  }
+  if (go) go.addEventListener('click', function(){ setTimeout(start, 1200); });
+  if (input) input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ setTimeout(start, 1200); } });
 })();
 </script>
 </body>

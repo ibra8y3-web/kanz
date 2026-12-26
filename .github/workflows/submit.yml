@@ -1,16 +1,31 @@
 name: submit
+
+# A submission is recognised by the form it was created from, not by a label. The `submit-app`
+# label does not exist in this repository, so the old `if: contains(labels, 'submit-app')` gate
+# silently dropped every submission that ever arrived: issues #1, #2, #4 and #5 all carry the
+# form body and none of them was ever queued or answered. The label is still honoured when it
+# exists. `workflow_dispatch` runs the same script over every open submission, so issues that
+# arrived before this change can be answered in one manual run.
 on:
   issues:
-    types: [opened]
+    types: [opened, edited, labeled]
+  workflow_dispatch: {}
+
 permissions:
   contents: write
   issues: write
+
 concurrency:
   group: submit
   cancel-in-progress: false
+
 jobs:
   submit:
-    if: contains(github.event.issue.labels.*.name, 'submit-app')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'submit-app') ||
+      contains(github.event.issue.body, 'رابط التطبيق') ||
+      contains(github.event.issue.body, 'App link')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

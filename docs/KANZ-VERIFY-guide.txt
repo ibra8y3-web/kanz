@@ -1,18 +1,23 @@
 KANZ-VERIFY.txt — إثبات ملكية التطبيق | proof of ownership
 ============================================================
 
+الملف ده نموذج، مش كودك | this file is a template, not your code
+---------------------------------------------------------------
+مفيش كود حقيقي بيتحمّل من موقع كنز. الكود بيوصلك في تعليق من بوت كنز على طلب التقديم (Issue) بتاعك، بعد ما تبعته.
+No real code is ever downloaded from the Kanz site. The code arrives in the Kanz bot's comment on your submission issue.
+
 عربي:
-1) قدّم تطبيقك من صفحة التقديم في كنز، والبوت هيرد عليك في نفس الطلب (Issue) بكود شكله: kanz-XXXXXXXXXXXXXXXX
-2) امسح كل السطور اللي في الملف ده، وسيب الكود لوحده — مفيش أي كلام تاني معاه.
+1) قدّم تطبيقك من صفحة التقديم في كنز، والبوت هيرد عليك في نفس الطلب (Issue) بكود شكله: kanz-XXXXXXXXXXXXXXXX (الـ X دي 16 حرف hex).
+2) امسح كل السطور اللي في الملف ده، وسيب الكود اللي وصلك من البوت لوحده — مفيش أي كلام تاني معاه.
 3) ارفع الملف باسم KANZ-VERIFY.txt في جذر المستودع (جنب README)، والتحقق بيتم في التشغيل اللي بعده.
 
 English:
-1) Submit your app from the Kanz submission page. The bot replies on your issue with a code like: kanz-XXXXXXXXXXXXXXXX
-2) Delete everything in this file and leave only that code.
+1) Submit your app from the Kanz submission page. The bot replies on your issue with a code shaped like: kanz-XXXXXXXXXXXXXXXX (the X's stand for 16 hex characters).
+2) Delete every line in this file and leave only the code the bot sent you.
 3) Commit it as KANZ-VERIFY.txt at the root of your repository; it is checked on the next crawler run.
 
-مثال للشكل المطلوب | what the file should look like when it is ready:
-  kanz-0123456789abcdef
+شكل الملف بعد ما تحط كودك | what the finished file looks like:
+  kanz-XXXXXXXXXXXXXXXX
 
-(الملف ده لسه زي ما هو يعني الكود لسه ما اتحطش — والتحقق مش هينجح قبل ما تحط الكود.)
-(this placeholder is not a real code; verification fails until you replace it.)
+لو رفعت الملف ده زي ما هو، التحقق هيفشل — مفيش كود حقيقي جواه.
+If you commit this file as it is, verification fails: it holds no real code.
