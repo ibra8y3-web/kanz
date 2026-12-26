@@ -388,8 +388,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <p class="lead">لو عندك تطبيق أندرويد مفتوح المصدر، ابعتلنا لينكه. بنفحصه، ولو مطابق للشروط بيظهر في المتجر ويوصله المستخدمين — مجانًا، ومن غير رسوم ولا اتفاقات.</p>
     <label class="field"><input id="repo" type="text" inputmode="url" autocomplete="off" placeholder="github.com/owner/repo" aria-label="رابط المشروع"></label>
     <button class="btn" id="go" type="button">قدّم تطبيقك</button>
-    <a class="btn ghost" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="code">تحميل إثبات الملكية</a>
-    <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين.</p>
+    <p class="hint">التقديم بيتم على GitHub، والحساب مجاني. الخطوات كلها بتاخد حوالي دقيقتين. اكتب لينك المستودع فوق واضغط «قدّم تطبيقك»، والصفحة هتتابع الطلب وتوريك الكود لما البوت يرد.</p>
   </div>
 </header>
 
@@ -413,7 +412,7 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
     <ol class="steps">
       <li><b>اتأكد إن المشروع مطابق للشروط</b>ترخيص مفتوح ظاهر في صفحة المشروع، الكود متاح للعامة، وفيه Release متاج (tagged) ومعاه ملف APK جاهز للتثبيت. لو تطبيقك على F-Droid، صفحة التطبيق هناك كفاية.</li>
       <li><b>حط لينك المشروع فوق واضغط «قدّم تطبيقك»</b>الطلب بيتفتح على GitHub باللينك، وتأكد فيه إنك صاحب التطبيق أو معاك تصريح، وبعدها ابعت. الطلب بيتسجل في طابور المراجعة على طول.</li>
-      <li><b>لو بعتلك البوت كود، حطه في ملف الإثبات</b>هيرد عليك في نفس الطلب بكود شكله <span dir="ltr">kanz-XXXX</span>. نزّل الملف من فوق، امسح اللي جواه، سيب الكود لوحده، وارفعه في جذر المستودع باسم <span dir="ltr">KANZ-VERIFY.txt</span>.</li>
+      <li><b>حط كود البوت في ملف الإثبات</b>البوت بيرد على نفس الطلب (Issue) بكود شكله <span dir="ltr">kanz-</span> وبعده 16 حرف، والصفحة دي هتوريك الكود وتنزّل لك الملف بيه. ارفعه في جذر المستودع باسم <span dir="ltr">KANZ-VERIFY.txt</span>.</li>
     </ol>
   </section>
 
@@ -450,10 +449,14 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
   <section class="card" id="verify">
     <h2>إثبات إن التطبيق بتاعك</h2>
     <p class="s">لو قدّمت من حساب صاحب المستودع على GitHub، أو من حساب متعاون فيه، التحقق بيتم تلقائيًا — مش محتاج الملف.</p>
-    <p class="s">في كل الحالات التانية (GitLab، Codeberg، أو حد قدّم بدالك)، البوت هيرد عليك بكود زي <span dir="ltr">kanz-XXXX</span>، وهو اللي بيثبت إنك صاحبه:</p>
-    <a class="dl" href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="code">تحميل إثبات الملكية</a>
+    <p class="s">في كل الحالات التانية (GitLab، Codeberg، أو حد قدّم بدالك)، البوت هيرد عليك في نفس الطلب بكود شكله <span dir="ltr">kanz-</span> وبعده 16 حرف، وهو اللي بيثبت إنك صاحبه:</p>
+    <ul class="tl">
+      <li><b>ابعت طلب التقديم:</b> الطلب بيتفتح على GitHub من الزرار اللي فوق، والبوت بيرد عليه بتعليق فيه كودك.</li>
+      <li><b>كودك مصدره تعليق البوت:</b> الصفحة بتقرا التعليق من الطلب وتوريك الكود، ومفيش أي كود بيتولّد هنا.</li>
+      <li><b>حطه في ملف الإثبات:</b> حمّل الملف من الكارت اللي فوق بعد ما الكود يظهر، وارفعه زي ما هو باسم <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع (جنب README).</li>
+    </ul>
     <a class="lnk" href="../KANZ-VERIFY-guide.txt" download="طريقة إثبات الملكية.txt" data-save="full">الشرح</a>
-    <p class="s">«تحميل إثبات الملكية» بينزّل الكود لوحده، و«الشرح» فيه الملف كامل بالتفاصيل. بدّل الكود اللي جواه بالكود اللي بعتهولك البوت، وارفعه باسم <span dir="ltr">KANZ-VERIFY.txt</span> في جذر المستودع (جنب README). التحقق بيتم في التشغيل اللي بعده.</p>
+    <p class="s">الكود بيجي من تعليق البوت بس، والصفحة دي بتوريهولك وتنزّل الملف بيه. التحقق بيتم في التشغيل اللي بعده.</p>
   </section>
 
   <section class="card">
@@ -478,8 +481,8 @@ footer a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--lin
       <li>No trackers and no ads.</li>
       <li>Free to use, with no mandatory paid tier.</li>
     </ul>
-    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Within about 30 minutes the crawler checks the license, the SHA-256, risky permissions, trackers and the APK signature; passing apps are listed, new or flagged ones wait for the store owner's review, and anything missing is reported on the issue. Ownership is proven by submitting from the repository owner's account, or by placing the bot's code in <code>KANZ-VERIFY.txt</code> at the repository root; the file is downloadable from this page.</p>
-    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY.txt" download="KANZ-VERIFY.txt" data-save="code">Download the code only</a> · <a href="../KANZ-VERIFY-guide.txt" download="طريقة إثبات الملكية.txt" data-save="full">Explanation</a></p>
+    <p class="s">Submit through the issue form (a free GitHub account is needed; someone else may submit on your behalf with your permission). Within about 30 minutes the crawler checks the license, the SHA-256, risky permissions, trackers and the APK signature; passing apps are listed, new or flagged ones wait for the store owner's review, and anything missing is reported on the issue. Ownership is proven by submitting from the repository owner's account, or by placing the code the bot posts on your submission issue in <code>KANZ-VERIFY.txt</code> at the repository root. This page watches the issue for you and hands you the file with the bot's code in it.</p>
+    <p class="s" style="margin-top:10px"><a href="https://github.com/ibra8y3-web/kanz/issues/new?template=submit-app.yml&amp;title=Submit%20app">Open the submission form</a> · <a href="../KANZ-VERIFY-guide.txt" download="طريقة إثبات الملكية.txt" data-save="full">Explanation</a></p>
   </section>
 
 </main>
