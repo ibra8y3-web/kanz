@@ -102,6 +102,10 @@ The workflow uses the repository-provided <code>GITHUB_TOKEN</code>, installs th
 
 The app-submission workflow is separate: an issue created with the **App suggestion** template is queued for the crawler to process.
 
+A cycle rechecks only part of the catalog (the oldest-checked 3,000 apps), so a release published today can wait a day or more for its turn. [<code>.github/workflows/release-watch.yml</code>](.github/workflows/release-watch.yml) closes that gap: every 15 minutes it asks GitHub, for every catalog repo, whether that repo's release list changed since the ETag the crawler stored. A <code>304</code> answer does not count against the API rate limit, so the pass costs no quota; the repos that did change return <code>200</code>, one request each. When it finds a release the catalog does not carry, it dispatches the crawl with the <code>only</code> input, and the crawler rechecks exactly those apps through its normal fetch, SHA-256 check, merge and publish path. It never writes <code>data/state.json</code> and never changes which apps a full cycle picks.
+
+Its <code>min_minutes_between_publishes</code> setting (60 by default) is the trade-off between how fast a new release appears and how often a full catalog is committed: each publish adds the catalog and delta files, about 24 MB, to the repository's history.
+
 ## Run and test locally
 
 Use Python 3.8 or newer.
@@ -214,6 +218,8 @@ Kanz Catalog is available under the [MIT License](LICENSE).
 يعمل الـ crawler مجدولًا مرتين كل ساعة، عند الدقيقتين 7 و37، ويمكن تشغيله يدويًا من تبويب **Actions**. كما يمكنه العمل عند تحديث ملفات الزاحف أو <code>config.json</code> على الفرع <code>main</code>.
 
 يستخدم الـ workflow الرمز <code>GITHUB_TOKEN</code> الذي يوفره GitHub تلقائيًا، ويحدّث ملفات الكتالوج والموقع عند وجود تغييرات.
+
+الدورة تعيد فحص جزء من التطبيقات فقط (أقدم 3000 تطبيق فحصًا)، فنسخة جديدة قد تنتظر يومًا أو أكثر قبل دورها. لذلك يعمل <code>release-watch.yml</code> كل 15 دقيقة ويسأل GitHub عن كل مستودع في الكتالوج: هل تغيّرت قائمة إصداراته منذ آخر بصمة (ETag) محفوظة؟ الرد <code>304</code> لا يُحسب على حدّ الطلبات، فالمرور على الكتالوج كله بلا تكلفة، والمستودعات التي تغيّرت فقط ترد <code>200</code>. وعندما يجد إصدارًا غير موجود في الكتالوج يطلب من الزاحف إعادة فحص هذه التطبيقات وحدها عبر مدخل <code>only</code>، فيبقى الجلب والتحقق من SHA-256 والدمج والنشر في نفس مسار الزاحف. لا يكتب <code>data/state.json</code> ولا يغيّر التطبيقات التي تختارها الدورة الكاملة.
 
 ### الاختبار والتشغيل المحلي
 
