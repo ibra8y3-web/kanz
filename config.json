@@ -95,6 +95,8 @@
   "requests_per_second": 15,
   "per_run": 0,
   "max_ids_per_dispatch": 800,
+  "max_requests_per_run": 2500,
+  "reserve_requests": 2000,
   "min_minutes_between_publishes": 60
  },
  "max_versions_kept": 0,
