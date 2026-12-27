@@ -9,9 +9,13 @@ that ran at 22:33Z never looked at it. This script asks GitHub the only question
 matters - has this repo's release list changed since we last looked - with a conditional
 request against the ETag the crawler already stored for that repo. GitHub answers 304 for
 "nothing new", and a 304 does not count against the API rate limit
-(https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api),
-so a pass over the whole catalog costs no quota: only the few repos that actually changed
-return 200 and spend one request each.
+(https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api).
+In practice, though, a conditional request only comes back 304 when the ETag was issued to
+the same credential that sends it, and the crawler stores the ETags of a workflow token that
+is replaced on every run: measured on 2026-12-27, a pass of 4,704 apps was charged 4,782
+requests, so every one of them came back 200. The pass is therefore budgeted: it spends at
+most `max_requests_per_run` and always leaves `reserve_requests` in the hour for the
+crawler, which draws from the same bucket.
 
 What it does not do. It never writes the catalog and never touches data/state.json, so it
 cannot disturb the rotation's `checked` order and cannot publish anything a full cycle
@@ -55,7 +59,9 @@ WORKERS = int(W.get("workers", 8))
 PER_SECOND = float(W.get("requests_per_second", 15))
 MINUTES = float(W.get("minutes", 12))
 PER_RUN = int(W.get("per_run", 0) or 0)          # 0 = every GitHub app, each run
-MAX_IDS = int(W.get("max_ids_per_dispatch", 400))
+MAX_IDS = int(W.get("max_ids_per_dispatch", 800))
+MAX_REQ = int(W.get("max_requests_per_run", 2500))
+RESERVE = int(W.get("reserve_requests", 2000))
 MIN_GAP = float(W.get("min_minutes_between_publishes", 30))
 INTERVAL = float(W.get("interval_minutes", 15))
 
@@ -66,7 +72,7 @@ if "--limit" in ARGS:
 
 START = time.time()
 stop = threading.Event()
-stats = {"checked": 0, "unchanged": 0, "changed": 0, "gone": 0, "errors": 0}
+stats = {"checked": 0, "not_modified": 0, "unchanged": 0, "changed": 0, "gone": 0, "errors": 0}
 lock = threading.Lock()
 
 
@@ -171,7 +177,7 @@ def check(app):
         stats["checked"] += 1
     if st == 304:
         with lock:
-            stats["unchanged"] += 1
+            stats["not_modified"] += 1
         return None
     if st in (404, 451):
         with lock:
@@ -199,23 +205,17 @@ def check(app):
     return None
 
 
-def slice_of(apps):
-    """which apps this run looks at. per_run = 0 (the default) is the whole catalog every
-    run, which is what keeps the wait short. A smaller per_run turns the pass into slices
-    chosen by the clock, so no cursor has to be stored anywhere.
-
-    The list is also rotated by the clock, so a pass that ends early (the time budget, or a
-    quota guard) still leaves a different set of apps at the front of the next one instead of
-    retrying the same first page of the alphabet for ever."""
+def slice_of(apps, step):
+    """which apps this pass looks at: a slice of `step` apps, chosen by the clock so that
+    consecutive passes tile the catalog without any cursor being stored anywhere. A pass that
+    ends early (the time budget, the request budget) still leaves the next one starting at a
+    different place instead of retrying the same first page of the alphabet for ever."""
     if not apps:
         return apps
+    step = max(1, min(step, len(apps)))
     slot = int(time.time() // max(60.0, INTERVAL * 60))
-    step = PER_RUN if PER_RUN > 0 else max(1, len(apps) // 8)
     off = (slot * step) % len(apps)
-    apps = apps[off:] + apps[:off]
-    if PER_RUN <= 0 or PER_RUN >= len(apps):
-        return apps
-    return apps[:PER_RUN]
+    return (apps[off:] + apps[:off])[:step]
 
 
 def last_publish_age_minutes():
@@ -258,6 +258,16 @@ def dispatch(ids):
     return False
 
 
+def rate_headroom():
+    """requests left in this hour's bucket. The crawler draws from the same bucket, so a pass
+    must know what it may spend instead of running until the limit stops it."""
+    st, _, d = get("https://api.github.com/rate_limit")
+    try:
+        return int(((d or {}).get("resources") or {}).get("core", {}).get("remaining"))
+    except (TypeError, ValueError):
+        return None
+
+
 def main():
     # A publish is what makes a new release visible, and every publish adds the catalog and
     # delta files (~24 MB) to the repository's history, so publishes are spaced by
@@ -270,19 +280,26 @@ def main():
             % (age, meta.get("rev"), MIN_GAP))
         return 0
 
+    head = rate_headroom()
+    budget = MAX_REQ if head is None else max(0, min(MAX_REQ, head - RESERVE))
+    if budget < 200:
+        log("%s requests left this hour and %d are kept for the crawler: no pass now"
+            % ("an unknown number of" if head is None else head, RESERVE))
+        return 0
+
     S = crawl.load_state()
     apps = [a for a in S["apps"].values() if a.get("host") == "github"]
     apps.sort(key=lambda a: a["id"])
-    todo = slice_of(apps)
-    log("release watch: %d GitHub apps in the catalog, %d in this pass, %d workers, %g req/s, %.0f min budget"
-        % (len(apps), len(todo), WORKERS, PER_SECOND, MINUTES))
+    todo = slice_of(apps, PER_RUN or budget)
+    log("release watch: %d GitHub apps in the catalog, %d in this pass (%d requests left, %d kept for the crawler), %d workers, %g req/s, %.0f min budget"
+        % (len(apps), len(todo), head if head is not None else -1, RESERVE, WORKERS, PER_SECOND, MINUTES))
 
     found = []
     deadline = START + MINUTES * 60
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = {pool.submit(check, a): a for a in todo}
         for fut in concurrent.futures.as_completed(futures):
-            if time.time() > deadline:
+            if time.time() > deadline or stats["checked"] >= budget:
                 stop.set()
             try:
                 hit = fut.result()
@@ -291,17 +308,18 @@ def main():
                 continue
             if hit:
                 found.append(hit)
-            if remaining[0] is not None and remaining[0] < 200:
-                log("only %d requests left this hour: ending the pass" % remaining[0])
+            if remaining[0] is not None and remaining[0] < RESERVE:
+                log("only %d requests left this hour, %d are the crawler's: ending the pass"
+                    % (remaining[0], RESERVE))
                 stop.set()
             if stop.is_set():
                 for f in futures:
                     f.cancel()
 
     found.sort()
-    log("pass done in %.0fs: %d checked, %d unchanged, %d with a release the catalog lacks, %d gone, %d errors%s"
-        % (time.time() - START, stats["checked"], stats["unchanged"], stats["changed"], stats["gone"],
-           stats["errors"], "" if remaining[0] is None else ", %d requests left" % remaining[0]))
+    log("pass done in %.0fs: %d checked (%d not modified, %d unchanged, %d with a release the catalog lacks, %d gone, %d errors)%s"
+        % (time.time() - START, stats["checked"], stats["not_modified"], stats["unchanged"], stats["changed"],
+           stats["gone"], stats["errors"], "" if remaining[0] is None else ", %d requests left" % remaining[0]))
     if found:
         log("first: " + ", ".join(found[:15]) + (" ..." if len(found) > 15 else ""))
     if not found:
