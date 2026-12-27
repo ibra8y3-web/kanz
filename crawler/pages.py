@@ -185,7 +185,9 @@ CSS = ("body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;ma
        ".h>div{min-width:0}h1{overflow-wrap:anywhere}"
        ".g b{min-width:0}.g b bdi{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.35;max-height:2.7em}"
        ".b.sh{display:block;width:100%;box-sizing:border-box;border:0;font:inherit;font-weight:bold;background:#f1effc;color:#5b3fd4;cursor:pointer}"
-       ".b.sh.ok{background:#dcfce7;color:#166534}")
+       ".b.sh.ok{background:#dcfce7;color:#166534}"
+       "footer{border-top:1px solid #e2e8f0;padding:18px 0 34px;font-size:13px;color:#64748b}"
+       "footer a{color:#64748b;text-decoration:none;border-bottom:1px solid #e2e8f0;margin-inline-end:14px;display:inline-block;margin-bottom:6px}")
 
 SHARE_JS = ('<script>(function(){var b=document.getElementById("shb");if(!b||!b.addEventListener)return;'
     'function ok(){var l=document.getElementById("shl");b.className="b sh ok";l.textContent="تم نسخ الرابط";'
