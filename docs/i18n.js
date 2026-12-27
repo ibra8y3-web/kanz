@@ -617,6 +617,10 @@ var DICT = {
 "to read the app link.",
 "pour lire le lien de l'application."
 ],
+"الخصوصية": [
+"Privacy",
+"Confidentialité"
+],
 "سياسة الخصوصية | Privacy policy — كنز Kanz": [
 "Privacy policy | Kanz",
 "Politique de confidentialité | Kanz"

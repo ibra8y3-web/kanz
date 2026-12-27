@@ -244,6 +244,8 @@ def render(n):
             '<button class="b sh" type="button" id="shb" data-u="%s" data-t="%s"><span id="shl">مشاركة الصفحة</span><br><small dir="ltr">Share page</small></button>%s%s</div>'
             '%s%s<div class="card" style="text-align:center"><div class="qr">%s</div><p class="n">امسح الكود لفتح صفحة التطبيق<br><span dir="ltr">Scan to open this app page</span></p></div><div class="card"><p class="s">لو كنز مش متثبت عندك: <a class="l" href="../../kanz.apk">نزّل متجر كنز</a>.<br><span dir="ltr">Not installed? <a class="l" href="../../kanz.apk">Get the Kanz store</a>.</span></p>'
             '<p class="s"><a class="l" href="%s">المصدر | Source</a> · <a class="l" href="../">كل التطبيقات</a></p></div></div>%s'
+            '<footer><div class="w"><a href="../../">المتجر</a><a href="../../privacy.html">الخصوصية</a>'
+            '<div style="margin-top:8px">كنز — متجر تطبيقات أندرويد مفتوحة المصدر.</div></div></footer>'
             '<script defer src="../../nayr-share.js"></script><script src="../../i18n.js"></script><script defer src="../../counter.js"></script></body></html>') % (
         e(title), e(meta), e(url), e(title), e(meta), e(url), e(ogimg), json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), e(SITE + "style.css"),
         e(letter), e(n["icon"]), e(name), cat, e(desc[:300]), badge, e(n["ver"]), e(_mb(n["size"])), e(lic), urllib.parse.quote(n["id"], safe=""),
@@ -642,7 +644,7 @@ curl -s @SITE@api/v1/apps/&lt;slug&gt;.json | jq '.versions[0]'</pre>
 <ul><li><code>GET api/v1/index.json</code>: slim index of all @COUNT@ apps.</li><li><code>GET api/v1/apps/{slug}.json</code>: full record with every known version and SHA-256.</li><li><code>GET api/v1/schema.json</code>: JSON Schema.</li></ul>
 <p class="s">URLs are stable under /v1/. Breaking changes will ship as /v2/. GitHub Pages serves static files with permissive CORS headers, so browsers can read them directly. Each record has <code>kind</code>: <code>live</code> (checked by the crawler each run) or <code>baked</code> (static snapshot, may be older). <code>license</code> is an SPDX id or null if undeclared.</p>
 <p class="s">To add an app, open an issue with the "Submit an app to Kanz" form and paste the link (GitHub, GitLab, Codeberg, or the app's F-Droid page). The crawler checks it (open license + APK + SHA-256 + permissions) and replies on the issue; trusted developers are listed automatically, others wait for the owner's review. To prove repo ownership, place the bot's code in a KANZ-VERIFY.txt file at the repo root. To merge the data into your own system, poll index.json and compare <code>latest_version</code>/<code>updated</code>. Files in data/ and docs/ are generated and overwritten by the crawler, so contribute through the submit form or issues/PRs against crawler/.</p></div>
-</div><script src="../i18n.js"></script></body></html>"""
+</div><footer><div class="w"><a href="../">المتجر</a><a href="api/">واجهة المطورين</a><a href="../privacy.html">الخصوصية</a><div style="margin-top:8px">كنز — متجر تطبيقات أندرويد مفتوحة المصدر.</div></div></footer><script src="../i18n.js"></script></body></html>"""
 
 def generate(apps, out, icon_file, limit=None):
     """apps: public live app dicts. Returns (files_written, total_pages)."""
